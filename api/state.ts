@@ -2,11 +2,15 @@ import type { VercelRequest, VercelResponse } from "@vercel/node";
 import fs from "node:fs";
 import path from "node:path";
 
+const DATA_DIR = process.env.VERCEL
+  ? path.join("/tmp", "social-buddy-data")
+  : path.join(process.cwd(), "data");
+
 function getUserFile(rawUser: unknown): string | null {
   if (typeof rawUser !== "string") return null;
   const clean = rawUser.trim().toLowerCase().replace(/[^a-z0-9_-]/g, "");
   if (clean.length < 2) return null;
-  return path.join(process.cwd(), "data", `social-buddy-db-${clean}.json`);
+  return path.join(DATA_DIR, `social-buddy-db-${clean}.json`);
 }
 
 export function readServerState(user?: string | null): unknown | null {

@@ -3,8 +3,11 @@ import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 
-const USERS_FILE = path.join(process.cwd(), "data", "users.json");
-const SESSIONS_FILE = path.join(process.cwd(), "data", "sessions.json");
+const DATA_DIR = process.env.VERCEL
+  ? path.join("/tmp", "social-buddy-data")
+  : path.join(process.cwd(), "data");
+const USERS_FILE = path.join(DATA_DIR, "users.json");
+const SESSIONS_FILE = path.join(DATA_DIR, "sessions.json");
 const SESSION_COOKIE = "social_buddy_token";
 
 export interface ServerUser {
@@ -161,7 +164,8 @@ function getUserByToken(token: string | null): SessionRecord | null {
 }
 
 function buildSessionCookie(token: string): string {
-  return `${SESSION_COOKIE}=${encodeURIComponent(token)}; Path=/; Max-Age=${60 * 60 * 24 * 30}; SameSite=Lax; HttpOnly`;
+  const secure = process.env.VERCEL ? "; Secure" : "";
+  return `${SESSION_COOKIE}=${encodeURIComponent(token)}; Path=/; Max-Age=${60 * 60 * 24 * 30}; SameSite=Lax; HttpOnly${secure}`;
 }
 
 export async function handleAuthRequest(
