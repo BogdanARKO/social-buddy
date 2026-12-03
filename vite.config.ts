@@ -141,7 +141,7 @@ export default defineConfig(({ mode }) => {
               const method = req.method || 'GET'
               const urlPath = req.url || '/'
 
-              const sendResult = (result: { status: number; data: Record<string, unknown>; setCookie?: string }) => {
+              const sendResult = (result: { status: number; data: Record<string, unknown>; setCookie?: string | string[] }) => {
                 res.statusCode = result.status
                 res.setHeader('Content-Type', 'application/json')
                 if (result.setCookie) {

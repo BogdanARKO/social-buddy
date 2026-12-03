@@ -9,6 +9,8 @@ const DATA_DIR = process.env.VERCEL
 const USERS_FILE = path.join(DATA_DIR, "users.json");
 const SESSIONS_FILE = path.join(DATA_DIR, "sessions.json");
 const SESSION_COOKIE = "social_buddy_token";
+const ACCT_COOKIE = "social_buddy_acct";
+const AUTH_SECRET = process.env.AUTH_SECRET || "social-buddy-vercel-session-secret-v1";
 
 export interface ServerUser {
   id: string;
@@ -134,15 +136,55 @@ function getCookieFromHeader(cookieHeader: string | undefined, name: string): st
   return null;
 }
 
+function signJson(obj: unknown): string {
+  const payload = Buffer.from(JSON.stringify(obj), "utf-8").toString("base64url");
+  const sig = crypto.createHmac("sha256", AUTH_SECRET).update(payload).digest("base64url");
+  return `${payload}.${sig}`;
+}
+
+function verifySignedJson<T>(token: string | null): T | null {
+  if (!token || !token.includes(".")) return null;
+  const [payload, sig] = token.split(".");
+  if (!payload || !sig) return null;
+  const expected = crypto.createHmac("sha256", AUTH_SECRET).update(payload).digest("base64url");
+  if (sig !== expected) return null;
+  try {
+    return JSON.parse(Buffer.from(payload, "base64url").toString("utf-8")) as T;
+  } catch {
+    return null;
+  }
+}
+
+function readUsersWithCookie(cookieHeader?: string): Record<string, ServerUser> {
+  const users = readJson<Record<string, ServerUser>>(USERS_FILE, {});
+  const acctToken = getCookieFromHeader(cookieHeader, ACCT_COOKIE);
+  const cookieUser = verifySignedJson<ServerUser>(acctToken);
+  if (cookieUser?.username && !users[cookieUser.username]) {
+    users[cookieUser.username] = cookieUser;
+  }
+  return users;
+}
+
+function buildAccountCookie(user: ServerUser): string {
+  const secure = process.env.VERCEL ? "; Secure" : "";
+  return `${ACCT_COOKIE}=${encodeURIComponent(signJson(user))}; Path=/; Max-Age=${60 * 60 * 24 * 30}; SameSite=Lax; HttpOnly${secure}`;
+}
+
 function createSession(user: ServerUser): SessionRecord {
   const sessions = readJson<Record<string, SessionRecord>>(SESSIONS_FILE, {});
-  const token = crypto.randomBytes(32).toString("hex");
+  const expiresAt = Date.now() + 1000 * 60 * 60 * 24 * 30;
+  const token = signJson({
+    username: user.username,
+    displayName: user.displayName,
+    provider: user.provider,
+    expiresAt,
+  });
   const record: SessionRecord = {
     token,
     username: user.username,
     displayName: user.displayName,
     provider: user.provider,
-    expiresAt: Date.now() + 1000 * 60 * 60 * 24 * 30,
+    expiresAt,
   };
   sessions[token] = record;
   writeJson(SESSIONS_FILE, sessions);
@@ -151,6 +193,10 @@ function createSession(user: ServerUser): SessionRecord {
 
 function getUserByToken(token: string | null): SessionRecord | null {
   if (!token) return null;
+  const signed = verifySignedJson<Omit<SessionRecord, "token">>(token);
+  if (signed && signed.expiresAt > Date.now()) {
+    return { token, ...signed };
+  }
   const sessions = readJson<Record<string, SessionRecord>>(SESSIONS_FILE, {});
   const session = sessions[token];
   if (!session || session.expiresAt < Date.now()) {
@@ -173,7 +219,7 @@ export async function handleAuthRequest(
   urlPath: string,
   body: unknown,
   cookieHeader?: string,
-): Promise<{ status: number; data: Record<string, unknown>; setCookie?: string }> {
+): Promise<{ status: number; data: Record<string, unknown>; setCookie?: string | string[] }> {
   const cleanPath = urlPath.split("?")[0];
 
   if (method === "GET" && cleanPath.endsWith("/me")) {
@@ -182,7 +228,7 @@ export async function handleAuthRequest(
     if (!session) {
       return { status: 200, data: { ok: true, user: null } };
     }
-    const users = readJson<Record<string, ServerUser>>(USERS_FILE, {});
+    const users = readUsersWithCookie(cookieHeader);
     const user = users[session.username];
     return {
       status: 200,
@@ -228,7 +274,7 @@ export async function handleAuthRequest(
       return { status: 400, data: { ok: false, error: "Password must be at least 6 characters." } };
     }
 
-    const users = readJson<Record<string, ServerUser>>(USERS_FILE, {});
+    const users = readUsersWithCookie(cookieHeader);
     const username = emailToUsername(email);
     const existing = users[username];
     if (existing && existing.emailVerified) {
@@ -264,6 +310,7 @@ export async function handleAuthRequest(
         sentExternally,
         ...(sentExternally ? {} : { devPreviewCode: code }),
       },
+      setCookie: buildAccountCookie(newUser),
     };
   }
 
@@ -271,7 +318,7 @@ export async function handleAuthRequest(
   if (method === "POST" && cleanPath.endsWith("/verify-email")) {
     const email = normalizeEmail(String(payload.email ?? ""));
     const code = String(payload.code ?? "").trim();
-    const users = readJson<Record<string, ServerUser>>(USERS_FILE, {});
+    const users = readUsersWithCookie(cookieHeader);
     const username = emailToUsername(email);
     const user = users[username];
 
@@ -302,7 +349,7 @@ export async function handleAuthRequest(
           provider: user.provider,
         },
       },
-      setCookie: buildSessionCookie(session.token),
+      setCookie: [buildSessionCookie(session.token), buildAccountCookie(user)],
     };
   }
 
@@ -319,12 +366,14 @@ export async function handleAuthRequest(
       return { status: 400, data: { ok: false, error: "Nickname must be at least 2 characters." } };
     }
 
-    const users = readJson<Record<string, ServerUser>>(USERS_FILE, {});
+    const users = readUsersWithCookie(cookieHeader);
     const user = users[session.username];
+    let updatedSessionToken: string | null = null;
     if (user) {
       user.displayName = nickname;
       users[session.username] = user;
       writeJson(USERS_FILE, users);
+      updatedSessionToken = createSession(user).token;
     }
 
     const sessions = readJson<Record<string, SessionRecord>>(SESSIONS_FILE, {});
@@ -332,6 +381,10 @@ export async function handleAuthRequest(
       sessions[token].displayName = nickname;
       writeJson(SESSIONS_FILE, sessions);
     }
+
+    const cookies: string[] = [];
+    if (updatedSessionToken) cookies.push(buildSessionCookie(updatedSessionToken));
+    if (user) cookies.push(buildAccountCookie(user));
 
     return {
       status: 200,
@@ -343,6 +396,7 @@ export async function handleAuthRequest(
           provider: session.provider,
         },
       },
+      ...(cookies.length ? { setCookie: cookies } : {}),
     };
   }
 
@@ -365,7 +419,7 @@ export async function handleAuthRequest(
     }
 
     const fullPhone = `${countryCode}${digits}`;
-    const users = readJson<Record<string, ServerUser>>(USERS_FILE, {});
+    const users = readUsersWithCookie(cookieHeader);
     const user = users[session.username];
     if (!user) {
       return { status: 404, data: { ok: false, error: "User not found." } };
@@ -389,6 +443,7 @@ export async function handleAuthRequest(
           maskedPhone: maskPhone(fullPhone),
         },
       },
+      setCookie: buildAccountCookie(user),
     };
   }
 
@@ -400,7 +455,7 @@ export async function handleAuthRequest(
       return { status: 401, data: { ok: false, error: "Not authenticated." } };
     }
 
-    const users = readJson<Record<string, ServerUser>>(USERS_FILE, {});
+    const users = readUsersWithCookie(cookieHeader);
     const user = users[session.username];
     if (!user) {
       return { status: 404, data: { ok: false, error: "User not found." } };
@@ -423,6 +478,7 @@ export async function handleAuthRequest(
           maskedPhone: user.phone ? maskPhone(user.phone) : "",
         },
       },
+      setCookie: buildAccountCookie(user),
     };
   }
 
@@ -430,7 +486,7 @@ export async function handleAuthRequest(
   if (method === "POST" && cleanPath.endsWith("/login-start")) {
     const email = normalizeEmail(String(payload.email ?? ""));
     const password = String(payload.password ?? "");
-    const users = readJson<Record<string, ServerUser>>(USERS_FILE, {});
+    const users = readUsersWithCookie(cookieHeader);
     const username = emailToUsername(email);
     const user = users[username];
 
@@ -481,6 +537,7 @@ export async function handleAuthRequest(
         sentExternally,
         ...(sentExternally ? {} : { devPreviewCode: code }),
       },
+      setCookie: buildAccountCookie(user),
     };
   }
 
@@ -490,7 +547,7 @@ export async function handleAuthRequest(
     const phone = normalizePhone(String(payload.phone ?? ""));
     const code = String(payload.code ?? "").trim();
 
-    const users = readJson<Record<string, ServerUser>>(USERS_FILE, {});
+    const users = readUsersWithCookie(cookieHeader);
     const username = emailToUsername(email);
     const user = users[username];
 
@@ -535,7 +592,11 @@ export async function handleAuthRequest(
 }
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
-  const result = await handleAuthRequest(req.method || "GET", req.url || "", req.body, req.headers.cookie);
+  const action =
+    typeof req.query?.action === "string" && req.query.action
+      ? `/${req.query.action}`
+      : req.url || "";
+  const result = await handleAuthRequest(req.method || "GET", action, req.body, req.headers.cookie);
   if (result.setCookie) {
     res.setHeader("Set-Cookie", result.setCookie);
   }
