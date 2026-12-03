@@ -3,6 +3,7 @@ import { Send, User, RefreshCw, Copy, Check, SlidersHorizontal } from 'lucide-re
 import { RealisticBotIcon } from '../components/RealisticIcons';
 import { AppState, ChatMessage } from '../types';
 import { useI18n } from '../i18n';
+import { CORE_LOCALES } from '../locales/core';
 import { detectMoodFromText, emitMoodVibe } from '../mood';
 import {
   DEFAULT_DAILY_GOAL_MINUTES,
@@ -10,17 +11,6 @@ import {
   getAvgWellbeing,
   getLast7Days,
 } from '../storage';
-
-const SUGGESTED_QUESTIONS = [
-  'Warum kann ich nicht aufhören zu scrollen?',
-  'Wie kann ich weniger Zeit auf TikTok verbringen?',
-  'Warum vergleiche ich mich ständig mit anderen?',
-  'Wie schaffe ich es, das Handy vor dem Schlafen wegzulegen?',
-  'Was passiert in meinem Gehirn beim Scrollen?',
-  'Wie erkenne ich, ob ich zu viel am Handy bin?',
-  'Wie starte ich einen Digital Detox?',
-  'Was tun, wenn ich mich durch Social Media schlecht fühle?',
-];
 
 function renderInlineMarkdown(text: string): React.ReactNode[] {
   // Splits on **bold**, *italic*, and `code`
@@ -56,6 +46,9 @@ function renderInlineMarkdown(text: string): React.ReactNode[] {
 }
 
 function MessageBubble({ msg }: { msg: ChatMessage }) {
+  const { lang } = useI18n();
+  const loc = CORE_LOCALES[lang].assistant;
+  const dateLocale = lang === 'de' ? 'de-DE' : lang === 'ru' ? 'ru-RU' : lang === 'uk' ? 'uk-UA' : lang === 'ar' ? 'ar-EG' : 'tr-TR';
   const isUser = msg.role === 'user';
   const [copied, setCopied] = useState(false);
 
@@ -140,14 +133,14 @@ function MessageBubble({ msg }: { msg: ChatMessage }) {
             : '0 2px 10px rgba(25, 75, 53, 0.04)',
         }}
       >
-        {formatContent(msg.content)}
+        {formatContent(msg.id === '0' ? loc.welcomeMsg : msg.id === 'reset' ? loc.resetMsg : msg.content)}
         <div
           className={`flex items-center gap-2 text-[10px] mt-2 font-medium ${
             isUser ? 'justify-end opacity-70 text-emerald-100' : 'justify-between text-slate-400'
           }`}
         >
           <span>
-            {new Date(msg.timestamp).toLocaleTimeString('de-DE', {
+            {new Date(msg.timestamp).toLocaleTimeString(dateLocale, {
               hour: '2-digit',
               minute: '2-digit',
             })}
@@ -157,10 +150,11 @@ function MessageBubble({ msg }: { msg: ChatMessage }) {
               type="button"
               onClick={handleCopy}
               className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded hover:bg-emerald-50 text-slate-400 hover:text-emerald-700 transition-colors"
-              title="Antwort kopieren"
+              title={loc.copyAria}
+              aria-label={loc.copyAria}
             >
               {copied ? <Check size={11} /> : <Copy size={11} />}
-              <span>{copied ? 'Kopiert' : 'Kopieren'}</span>
+              <span>{copied ? loc.copied : loc.copy}</span>
             </button>
           )}
         </div>
@@ -202,7 +196,8 @@ interface AssistantProps {
 }
 
 export default function Assistant({ state }: AssistantProps) {
-  const { t } = useI18n();
+  const { lang, t } = useI18n();
+  const loc = CORE_LOCALES[lang].assistant;
   const [messages, setMessages] = useState<ChatMessage[]>(loadStoredMessages);
   const [input, setInput] = useState('');
   const [loading, setLoading] = useState(false);
@@ -284,8 +279,8 @@ export default function Assistant({ state }: AssistantProps) {
         setMessages((prev) => [...prev, assistantMsg]);
       } else {
         const errorContent = data?.error
-          ? `⚠️ **Hinweis:** ${data.error}`
-          : 'Verbindungsfehler zum KI-Server. Bitte versuche es erneut.';
+          ? `${loc.noticePrefix} ${data.error}`
+          : loc.serverError;
 
         const assistantMsg: ChatMessage = {
           id: crypto.randomUUID(),
@@ -300,8 +295,7 @@ export default function Assistant({ state }: AssistantProps) {
       const fallbackMsg: ChatMessage = {
         id: crypto.randomUUID(),
         role: 'assistant',
-        content:
-          'Verbindungsfehler zur Chat-API (/api/chat). Bitte stelle sicher, dass der Entwicklungsserver läuft und dein `GROQ_API_KEY` in `.env.local` hinterlegt ist.',
+        content: loc.offlineError,
         timestamp: new Date().toISOString(),
       };
       setMessages((prev) => [...prev, fallbackMsg]);
@@ -313,9 +307,9 @@ export default function Assistant({ state }: AssistantProps) {
   const handleReset = () => {
     const resetList = [
       {
-        id: crypto.randomUUID(),
+        id: 'reset',
         role: 'assistant' as const,
-        content: `Gespräch zurückgesetzt. Wie kann ich dir jetzt bei deinen Social-Media-Gewohnheiten helfen?`,
+        content: loc.resetMsg,
         timestamp: new Date().toISOString(),
       },
     ];
@@ -360,7 +354,7 @@ export default function Assistant({ state }: AssistantProps) {
               <span>{t('assistant.contextTitle')}</span>
             </div>
             <div className="text-xs mt-0.5" style={{ color: 'var(--ink-secondary)' }}>
-              {shareContext ? 'Wochen-Stats aktiv' : 'Anonym'}
+              {shareContext ? loc.contextOn : loc.contextOff}
             </div>
           </div>
           <div
@@ -390,7 +384,7 @@ export default function Assistant({ state }: AssistantProps) {
           ))}
 
           {loading && (
-            <div className="flex gap-3" aria-live="polite" aria-label="Antwort wird erstellt">
+            <div className="flex gap-3" aria-live="polite" aria-label={loc.thinkingAria}>
               <div className="w-9 h-9 icon-badge flex-shrink-0">
                 <RealisticBotIcon size={22} />
               </div>
@@ -427,7 +421,7 @@ export default function Assistant({ state }: AssistantProps) {
               type="submit"
               disabled={!input.trim() || loading}
               className="btn-primary px-4 disabled:opacity-40"
-              aria-label="Nachricht senden"
+              aria-label={loc.sendAria}
             >
               <Send size={16} />
             </button>
@@ -441,7 +435,7 @@ export default function Assistant({ state }: AssistantProps) {
           {t('assistant.suggestionsTitle')}
         </div>
         <div className="flex flex-wrap gap-2">
-          {SUGGESTED_QUESTIONS.map((q) => (
+          {loc.suggestedQuestions.map((q) => (
             <button
               key={q}
               onClick={() => sendMessage(q)}

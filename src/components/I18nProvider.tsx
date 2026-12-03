@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { I18nContext, LANGUAGES, LanguageOption, TRANSLATIONS, TranslationKey } from '../i18n';
+import { CORE_LOCALES } from '../locales/core';
 
 const LANG_STORAGE_KEY = 'social-buddy-lang';
 
@@ -34,6 +35,7 @@ export function I18nProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     document.documentElement.lang = lang;
     document.documentElement.dir = isRtl ? 'rtl' : 'ltr';
+    document.title = CORE_LOCALES[lang].pageTitle;
     try {
       localStorage.setItem(LANG_STORAGE_KEY, lang);
     } catch {
@@ -46,6 +48,7 @@ export function I18nProvider({ children }: { children: React.ReactNode }) {
     const nextOpt = LANGUAGES.find((l) => l.code === code);
     document.documentElement.lang = code;
     document.documentElement.dir = nextOpt?.rtl ? 'rtl' : 'ltr';
+    document.title = CORE_LOCALES[code].pageTitle;
     try {
       localStorage.setItem(LANG_STORAGE_KEY, code);
     } catch {

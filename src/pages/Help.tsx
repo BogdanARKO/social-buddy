@@ -1,144 +1,11 @@
-import { useState } from 'react';
+﻿import { useState } from 'react';
 import { CheckCircle2, Circle, ChevronDown, ChevronUp } from 'lucide-react';
 import { RealisticClockIcon } from '../components/RealisticIcons';
 import FocusTimer from '../components/FocusTimer';
 import { AppState } from '../types';
 import { saveState } from '../storage';
 import { useI18n } from '../i18n';
-
-interface Exercise {
-  id: string;
-  title: string;
-  tag: string;
-  tagColor?: string;
-  duration: string;
-  shortDesc: string;
-  description: string;
-  steps: string[];
-  scientificTip?: string;
-}
-
-const EXERCISES: Exercise[] = [
-  {
-    id: 'handypause',
-    title: '5-Minuten-Handypause',
-    tag: 'Fokus & Reset',
-    duration: '5 min',
-    shortDesc: 'Schnelle Unterbrechung des automatischen Scroll-Reflexes.',
-    description:
-      'Eine kurze, bewusste Bildschirmpause unterbricht den automatischen Reizfluss. Die Rezeptoren im Gehirn beruhigen sich, und du gewinnst die Kontrolle über deinen Aufmerksamkeitsfokus zurück.',
-    steps: [
-      'Lege dein Smartphone mit dem Display nach unten auf den Tisch oder in die Schultasche.',
-      'Stelle dir (falls nötig) einen leisen Wecker auf 5 Minuten.',
-      'Richte deinen Blick in die Ferne: Schau aus dem Fenster oder auf einen festen Punkt im Raum.',
-      'Atme drei Mal tief in den Bauch ein und langsam wieder aus.',
-      'Beobachte, ob nach 2 Minuten der Drang zum Draufschauen nachlässt.',
-    ],
-    scientificTip:
-      'Der Blick in die Ferne entspannt den Ziliarmuskel im Auge und senkt das vegetative Erregungsniveau im Gehirn.',
-  },
-  {
-    id: 'benachrichtigungen',
-    title: 'Benachrichtigungs-Diät',
-    tag: 'Einstellungen',
-    duration: '10 min',
-    shortDesc: 'Schalte unnötige Pings ab – gewinne 100 Unterbrechungen täglich zurück.',
-    description:
-      'Jede Push-Mitteilung löst einen winzigen Stress- und Neugier-Impuls aus. Wenn du die Kontrolle darüber zurückholst, wann du Apps öffnest, reduzierst du mentale Erschöpfung drastisch.',
-    steps: [
-      'Öffne die Systemeinstellungen deines Smartphones unter „Mitteilungen / Benachrichtigungen“.',
-      'Deaktiviere alle Banner und Töne für Instagram, TikTok, Snapchat und YouTube.',
-      'Behalte Benachrichtigungen nur für direkte 1:1-Anrufe oder SMS von Familie und engsten Freunden.',
-      'Deaktiviere rote Zähler-Badges auf App-Icons (sie erzeugen künstliche Dringlichkeit).',
-      'Teste diese Einstellung für mindestens drei Tage.',
-    ],
-    scientificTip:
-      'Studien zeigen, dass allein das Wissen um stumme Geräte die kognitive Leistung bei Konzentrationsaufgaben messbar steigert.',
-  },
-  {
-    id: 'schlafzeit',
-    title: 'Handyfreie Zone vor dem Schlafen',
-    tag: 'Schlafqualität',
-    duration: 'Täglich abends',
-    shortDesc: 'Besserer Tiefschlaf und erholtes Aufwachen am nächsten Schultag.',
-    description:
-      'Die letzte Stunde vor dem Schlafen entscheidet über deine Melatonin-Ausschüttung und Schlafarchitektur. Ohne spätes Scrollen sinkt dein Puls schneller und du erreichst tiefere Schlafphasen.',
-    steps: [
-      'Lege eine feste Uhrzeit fest (z.B. 21:30 Uhr), ab der dein Handy Feierabend hat.',
-      'Platziere das Ladekabel bewusst im Flur, Wohnzimmer oder am anderen Ende des Zimmers.',
-      'Verwende einen separaten analogen oder digitalen Wecker statt der Handy-Weckfunktion.',
-      'Ersetze das späte Scrollen durch 15 Minuten Lesen, Musik oder kurzes Dehnen.',
-    ],
-    scientificTip:
-      'Blaues Licht hemmt die Melatoninsynthese. Ein handyfreier Puffer von 45 Minuten vor dem Einschlafen verbessert die Schlafqualität messbar.',
-  },
-  {
-    id: 'detox-challenge',
-    title: 'Wochenend-Micro-Detox',
-    tag: 'Challenge',
-    duration: 'Halber oder ganzer Tag',
-    shortDesc: 'Erlebe, wie viel echte Zeit und Ruhe ohne Social Media frei wird.',
-    description:
-      'Kein ewiger Verzicht, sondern ein geplantes Experiment. Du wirst erstaunt sein, wie viele Gedanken, Hobbys und echte Erlebnisse in einen handyfreien Nachmittag passen.',
-    steps: [
-      'Kündige deinen besten Freunden kurz an: „Bin heute Nachmittag mal offline, bei Dringendem kurz anrufen.“',
-      'Schalte das Smartphone für 6 Stunden komplett aus oder aktiviere den Flugmodus in einer Schublade.',
-      'Plane eine konkrete Aktivität: Fahrradtour, Kochen, Skaten, Sport oder Zeichnen.',
-      'Schreibe nach den 6 Stunden kurz auf: Wann hast du reflexartig danach gesucht? Wie war das Gefühl?',
-    ],
-    scientificTip:
-      'Geplante Auszeiten reduzieren die Angst, etwas zu verpassen (FOMO), da die Unerreichbarkeit vorab klar kommuniziert wurde.',
-  },
-  {
-    id: 'bewusstes-scrollen',
-    title: 'Die 3-Fragen-Methode vor dem Entsperren',
-    tag: 'Achtsamkeit',
-    duration: '30 Sekunden',
-    shortDesc: 'Vom automatischen Griff zum bewussten Nutzen.',
-    description:
-      'Unterbrich die Schleife zwischen Langeweile und automatischer Handynutzung. Schon 5 Sekunden Innehalten aktivieren dein rationales Großhirn.',
-    steps: [
-      'Sobald du das Smartphone in die Hand nimmst, halte für 3 Sekunden inne.',
-      'Frage dich Frage 1: „Warum entsperre ich gerade? (Langeweile, Stress, Neugier oder konkreter Grund?)“',
-      'Frage dich Frage 2: „Wie viel Zeit möchte ich mir dafür geben?“ (z.B. 10 Minuten mit Timer)',
-      'Frage dich Frage 3: „Wie möchte ich mich danach fühlen?“',
-      'Entscheide erst nach diesen drei Gedanken, ob du die App öffnest.',
-    ],
-  },
-  {
-    id: 'atemübung',
-    title: '4-7-8 Beruhigungs-Atmung',
-    tag: 'Nervensystem',
-    duration: '3 min',
-    shortDesc: 'Aktiviert den Parasympathikus bei innerer Unruhe oder FOMO.',
-    description:
-      'Wenn das Weglegen des Handys ein kribbeliges Gefühl von Unruhe auslöst, hilft diese bewährte Atemtechnik, den Vagusnerv zu stimulieren und den Herzschlag zu beruhigen.',
-    steps: [
-      'Setze dich aufrecht hin und entspanne deine Schultern.',
-      'Atme ruhig 4 Sekunden lang durch die Nase ein.',
-      'Halte den Atem für 7 Sekunden sanft an.',
-      'Atme langsam und hörbar 8 Sekunden lang durch den Mund aus.',
-      'Wiederhole diesen Zyklus viermal hintereinander.',
-    ],
-    scientificTip:
-      'Ein verlängertes Ausatmen senkt die Herzfrequenz und signalisiert dem Gehirn sofortige Sicherheit.',
-  },
-  {
-    id: 'kein-sm-morgens',
-    title: 'Morgen-Fokus: 20 Minuten offline nach dem Erwachen',
-    tag: 'Morgenroutine',
-    duration: '7 Tage Testphase',
-    shortDesc: 'Starte deinen Schultag mit eigenen Gedanken statt fremden Meinungen.',
-    description:
-      'Wer morgens als Erstes Instagram oder TikTok öffnet, startet den Tag im Reaktions- und Vergleichsmodus. Starte stattdessen bei dir selbst.',
-    steps: [
-      'Schalte das Smartphone morgens erst ein, nachdem du aufgestanden bist, Zähne geputzt und gefrühstückt hast.',
-      'Nutze die ersten 20 Minuten für Licht am Fenster, ein Glas Wasser und das Packen der Schultasche.',
-      'Öffne Nachrichten erst auf dem Weg zur Schule oder kurz vor Verlassen des Hauses.',
-      'Notiere nach 7 Tagen: Fühlt sich der Schulstart entspannter an?',
-    ],
-  },
-];
+import { CORE_LOCALES } from '../locales/core';
 
 interface HelpProps {
   state: AppState;
@@ -146,7 +13,9 @@ interface HelpProps {
 }
 
 export default function Help({ state, setState }: HelpProps) {
-  const { t } = useI18n();
+  const { lang, t } = useI18n();
+  const loc = CORE_LOCALES[lang].help;
+  const exercises = loc.exercises;
   const [expandedId, setExpandedId] = useState<string | null>('handypause');
 
   const isCompleted = (id: string) => state.exercisesCompleted.includes(id);
@@ -161,8 +30,8 @@ export default function Help({ state, setState }: HelpProps) {
     setState(updated);
   };
 
-  const completedCount = EXERCISES.filter((e) => isCompleted(e.id)).length;
-  const progressPct = Math.round((completedCount / EXERCISES.length) * 100);
+  const completedCount = exercises.filter((e) => isCompleted(e.id)).length;
+  const progressPct = Math.round((completedCount / exercises.length) * 100);
 
   const handleFocusComplete = () => {
     const updated = {
@@ -187,7 +56,7 @@ export default function Help({ state, setState }: HelpProps) {
 
         <div className="card py-2.5 px-4 self-start sm:self-auto flex items-center gap-3">
           <div className="w-9 h-9 rounded-xl flex items-center justify-center bg-emerald-100 text-emerald-800 font-extrabold text-sm">
-            {completedCount}/{EXERCISES.length}
+            {completedCount}/{exercises.length}
           </div>
           <div>
             <div className="text-xs font-bold" style={{ color: 'var(--ink)' }}>
@@ -208,7 +77,7 @@ export default function Help({ state, setState }: HelpProps) {
       <div className="card p-4">
         <div className="flex items-center justify-between text-xs font-bold mb-2" style={{ color: 'var(--ink)' }}>
           <span>{t('help.progressTitle')}</span>
-          <span>{completedCount} / {EXERCISES.length}</span>
+          <span>{completedCount} / {exercises.length}</span>
         </div>
         <div className="h-2 rounded-full overflow-hidden" style={{ backgroundColor: 'var(--raised)' }}>
           <div
@@ -223,7 +92,7 @@ export default function Help({ state, setState }: HelpProps) {
 
       {/* Exercises List */}
       <div className="space-y-3.5">
-        {EXERCISES.map((ex) => {
+        {exercises.map((ex) => {
           const isDone = isCompleted(ex.id);
           const isOpen = expandedId === ex.id;
 
@@ -243,7 +112,7 @@ export default function Help({ state, setState }: HelpProps) {
                   onClick={() => toggleExercise(ex.id)}
                   className="mt-0.5 flex-shrink-0 cursor-pointer"
                   style={{ color: isDone ? 'var(--accent)' : 'var(--ink-muted)' }}
-                  aria-label={isDone ? 'Als unerledigt markieren' : 'Als ausprobiert markieren'}
+                  aria-label={isDone ? loc.unmarkAria : loc.markAria}
                 >
                   {isDone ? (
                     <CheckCircle2 size={22} />
@@ -266,7 +135,7 @@ export default function Help({ state, setState }: HelpProps) {
                     <span className="tag text-[10px]">{ex.tag}</span>
                     {isDone && (
                       <span className="tag tag-accent text-[10px]">
-                        Erledigt
+                        {loc.doneBadge}
                       </span>
                     )}
                   </div>
@@ -274,7 +143,7 @@ export default function Help({ state, setState }: HelpProps) {
                   <div className="flex items-center gap-2 text-xs" style={{ color: 'var(--ink-secondary)' }}>
                     <RealisticClockIcon size={15} />
                     <span className="font-semibold" style={{ color: 'var(--ink)' }}>{ex.duration}</span>
-                    <span>·</span>
+                    <span>В·</span>
                     <span className="truncate">{ex.shortDesc}</span>
                   </div>
                 </div>
@@ -284,7 +153,7 @@ export default function Help({ state, setState }: HelpProps) {
                   onClick={() => setExpandedId(isOpen ? null : ex.id)}
                   className="p-1 transition-colors flex-shrink-0 cursor-pointer"
                   style={{ color: 'var(--ink-muted)' }}
-                  aria-label={isOpen ? 'Einklappen' : 'Ausklappen'}
+                  aria-label={isOpen ? loc.collapseAria : loc.expandAria}
                 >
                   {isOpen ? <ChevronUp size={18} /> : <ChevronDown size={18} />}
                 </button>

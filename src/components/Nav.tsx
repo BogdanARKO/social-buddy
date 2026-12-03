@@ -18,6 +18,7 @@ import {
 } from 'lucide-react';
 import { NavSection } from '../types';
 import { useI18n, TranslationKey } from '../i18n';
+import { CORE_LOCALES } from '../locales/core';
 import LanguageSelector from './LanguageSelector';
 import AudioControl from './AudioControl';
 
@@ -84,7 +85,8 @@ export default function Nav({
   onLogout,
 }: NavProps) {
   const [mobileOpen, setMobileOpen] = useState(false);
-  const { t } = useI18n();
+  const { lang, t } = useI18n();
+  const a11y = CORE_LOCALES[lang].a11y;
 
   const handleNav = (id: NavSection) => {
     onNavigate(id);
@@ -255,7 +257,7 @@ export default function Nav({
             onClick={onToggleDarkMode}
             className="w-9 h-9 rounded-lg flex items-center justify-center transition-colors hover:bg-[var(--raised)]"
             style={{ color: 'var(--ink-secondary)' }}
-            aria-label={darkMode ? 'Tagmodus aktivieren' : 'Nachtmodus aktivieren'}
+            aria-label={darkMode ? a11y.lightModeAria : a11y.darkModeAria}
           >
             {darkMode ? <Sun size={16} strokeWidth={1.5} /> : <Moon size={16} strokeWidth={1.5} />}
           </button>
@@ -263,7 +265,7 @@ export default function Nav({
             onClick={() => setMobileOpen(!mobileOpen)}
             className="w-9 h-9 rounded-lg flex items-center justify-center transition-colors hover:bg-[var(--raised)]"
             style={{ color: 'var(--ink)' }}
-            aria-label="Menü öffnen"
+            aria-label={a11y.menuAria}
           >
             {mobileOpen ? <X size={18} strokeWidth={1.5} /> : <Menu size={18} strokeWidth={1.5} />}
           </button>

@@ -29,12 +29,11 @@ import {
 } from 'recharts';
 import { AppState, DayEntry } from '../types';
 import { useI18n } from '../i18n';
+import { CORE_LOCALES } from '../locales/core';
 import {
   addEntry,
   saveState,
   getScreenTimeDecimal,
-  formatDate,
-  getWeekday,
   getAvgWellbeing,
   getAvgScreenTime,
   getWeeklyComparison,
@@ -50,7 +49,7 @@ interface ProgressProps {
 
 type ViewMode = 'Woche' | 'Monat' | 'Jahr';
 
-function prepareChartData(entries: DayEntry[], mode: ViewMode) {
+function prepareChartData(entries: DayEntry[], mode: ViewMode, dateLocale: string) {
   const today = new Date();
   let filtered: DayEntry[];
 
@@ -70,8 +69,12 @@ function prepareChartData(entries: DayEntry[], mode: ViewMode) {
 
   return filtered.map((e) => {
     const dec = getScreenTimeDecimal(e);
+    const d = new Date(e.date + 'T00:00:00');
     return {
-      label: mode === 'Woche' ? getWeekday(e.date) : formatDate(e.date),
+      label:
+        mode === 'Woche'
+          ? d.toLocaleDateString(dateLocale, { weekday: 'short' })
+          : d.toLocaleDateString(dateLocale, { day: '2-digit', month: '2-digit' }),
       fullDate: e.date,
       screenTime: parseFloat(dec.toFixed(2)),
       screenHours: e.screenTimeHours,
@@ -83,6 +86,9 @@ function prepareChartData(entries: DayEntry[], mode: ViewMode) {
 }
 
 const CustomTooltip = ({ active, payload, label }: any) => {
+  const { lang } = useI18n();
+  const loc = CORE_LOCALES[lang].progress;
+  const overviewLoc = CORE_LOCALES[lang].overview;
   if (!active || !payload?.length) return null;
   const data = payload[0]?.payload;
 
@@ -103,7 +109,7 @@ const CustomTooltip = ({ active, payload, label }: any) => {
         <div className="flex items-center justify-between gap-3 text-xs">
           <div className="flex items-center gap-2">
             <span className="w-2 h-2 rounded-full" style={{ backgroundColor: 'var(--accent)' }} />
-            <span style={{ color: 'var(--ink-secondary)' }}>Bildschirmzeit</span>
+            <span style={{ color: 'var(--ink-secondary)' }}>{loc.legendScreen}</span>
           </div>
           <span className="font-medium tabular-nums" style={{ color: 'var(--ink)' }}>
             {data?.screenHours}h {String(data?.screenMinutes ?? 0).padStart(2, '0')}m
@@ -113,7 +119,7 @@ const CustomTooltip = ({ active, payload, label }: any) => {
         <div className="flex items-center justify-between gap-3 text-xs">
           <div className="flex items-center gap-2">
             <span className="w-2 h-2 rounded-full" style={{ backgroundColor: 'var(--warn)' }} />
-            <span style={{ color: 'var(--ink-secondary)' }}>Wohlbefinden</span>
+            <span style={{ color: 'var(--ink-secondary)' }}>{overviewLoc.wellbeingAvg}</span>
           </div>
           <span className="font-medium tabular-nums" style={{ color: 'var(--warn)' }}>
             {data?.wellbeing} / 5
@@ -134,7 +140,9 @@ const CustomTooltip = ({ active, payload, label }: any) => {
 };
 
 export default function Progress({ state, setState }: ProgressProps) {
-  const { t } = useI18n();
+  const { lang, t } = useI18n();
+  const loc = CORE_LOCALES[lang].progress;
+  const dateLocale = lang === 'de' ? 'de-DE' : lang === 'ru' ? 'ru-RU' : lang === 'uk' ? 'uk-UA' : lang === 'ar' ? 'ar-EG' : 'tr-TR';
   const [viewMode, setViewMode] = useState<ViewMode>('Woche');
   const [showForm, setShowForm] = useState(false);
   const [editingEntry, setEditingEntry] = useState<DayEntry | null>(null);
@@ -145,7 +153,7 @@ export default function Progress({ state, setState }: ProgressProps) {
   const goalMinutes = state.dailyGoalMinutes ?? DEFAULT_DAILY_GOAL_MINUTES;
   const goalHoursDecimal = parseFloat((goalMinutes / 60).toFixed(2));
 
-  const chartData = prepareChartData(state.entries, viewMode);
+  const chartData = prepareChartData(state.entries, viewMode, dateLocale);
   const activeScrubIdx =
     chartData.length === 0
       ? 0
@@ -169,13 +177,14 @@ export default function Progress({ state, setState }: ProgressProps) {
     setState(updated);
     setShowForm(false);
     setEditingEntry(null);
-    showNotice('Eintrag erfolgreich gespeichert!');
+    showNotice(loc.savedNotice);
   };
 
   const handleDelete = (id: string) => {
     const updated = { ...state, entries: state.entries.filter((e) => e.id !== id) };
     saveState(updated);
     setState(updated);
+    showNotice(loc.deletedNotice);
   };
 
   const handleGoalChange = (minutes: number) => {
@@ -223,7 +232,7 @@ export default function Progress({ state, setState }: ProgressProps) {
       {/* Add / Edit Entry Form */}
       {showForm && (
         <DayEntryForm
-          title="Neuen Tag erfassen"
+          title={loc.newEntryTitle}
           initialEntry={editingEntry}
           onSave={handleSave}
           onCancel={() => {
@@ -245,7 +254,7 @@ export default function Progress({ state, setState }: ProgressProps) {
           </div>
           <div className="stat-number">{avgS ? formatHoursMinutes(avgS) : '–'}</div>
           <div className="text-xs mt-1 font-medium" style={{ color: 'var(--ink-secondary)' }}>
-            Durchschnitt der letzten 7 Tage
+            {loc.avg7DaysSub}
           </div>
         </div>
 
@@ -262,7 +271,7 @@ export default function Progress({ state, setState }: ProgressProps) {
           </div>
           <div className="text-xs mt-1 font-medium flex items-center gap-1.5" style={{ color: 'var(--ink-secondary)' }}>
             <RealisticMoodFace level={Math.round(avgW) || 4} size={15} />
-            <span>Auf Skala von 1 bis 5</span>
+            <span>{loc.scaleSub}</span>
           </div>
         </div>
 
@@ -292,8 +301,8 @@ export default function Progress({ state, setState }: ProgressProps) {
           </div>
           <div className="text-xs mt-1 font-medium" style={{ color: 'var(--ink-secondary)' }}>
             {comparison.diffHours !== 0
-              ? `${comparison.diffPercent}% ${comparison.isLess ? 'weniger' : 'mehr'} als in der Vorwoche (${comparison.prevAvg}h)`
-              : 'Vergleichbar mit Vorwoche'}
+              ? `${comparison.diffPercent}% ${comparison.isLess ? loc.lessThanPrev : loc.moreThanPrev} (${comparison.prevAvg}h)`
+              : loc.sameAsPrev}
           </div>
         </div>
       </div>
@@ -309,7 +318,7 @@ export default function Progress({ state, setState }: ProgressProps) {
               {t('progress.goalTitle')}: {formatHoursMinutes(goalMinutes / 60)}
             </div>
             <div className="text-xs" style={{ color: 'var(--ink-secondary)' }}>
-              Wird als gestrichelte Ziellinie direkt im Diagramm angezeigt
+              {loc.goalHint}
             </div>
           </div>
         </div>
@@ -323,7 +332,7 @@ export default function Progress({ state, setState }: ProgressProps) {
             value={goalMinutes}
             onChange={(e) => handleGoalChange(Number(e.target.value))}
             className="w-full accent-[var(--accent)] cursor-pointer"
-            aria-label="Tagesziel in Minuten"
+            aria-label={loc.goalAria}
           />
         </div>
       </div>
@@ -337,7 +346,7 @@ export default function Progress({ state, setState }: ProgressProps) {
               {t('progress.chartTitle')}
             </h2>
             <p className="text-xs mt-0.5" style={{ color: 'var(--ink-secondary)' }}>
-              Grüne Balken: Bildschirmzeit in Stunden · Orange Linie: Wohlbefinden (1–5)
+              {loc.legendScreen} · {loc.legendWellbeing}
             </p>
           </div>
 
@@ -362,7 +371,7 @@ export default function Progress({ state, setState }: ProgressProps) {
                     boxShadow: isActive ? '0 2px 8px rgba(25, 75, 53, 0.08)' : 'none',
                   }}
                 >
-                  {mode}
+                  {mode === 'Woche' ? loc.viewWeek : mode === 'Monat' ? loc.viewMonth : loc.viewYear}
                 </button>
               );
             })}
@@ -382,26 +391,26 @@ export default function Progress({ state, setState }: ProgressProps) {
               }}
             />
             <span className="font-semibold" style={{ color: 'var(--ink)' }}>
-              Bildschirmzeit (h)
+              {loc.legendScreen}
             </span>
           </div>
 
           <div className="flex items-center gap-2">
             <span className="w-3.5 h-1 rounded-full" style={{ backgroundColor: 'var(--warn)' }} />
             <span className="font-semibold" style={{ color: 'var(--warn)' }}>
-              Wohlbefinden (Skala 1–5)
+              {loc.legendWellbeing}
             </span>
           </div>
 
           <div className="flex items-center gap-2">
             <span className="w-4 border-t-2 border-dashed" style={{ borderColor: 'var(--ink)' }} />
             <span className="font-semibold" style={{ color: 'var(--ink-secondary)' }}>
-              Tagesziel ({formatHoursMinutes(goalMinutes / 60)})
+              {loc.legendGoal} ({formatHoursMinutes(goalMinutes / 60)})
             </span>
           </div>
 
-          <div className="text-[11px] ml-auto" style={{ color: 'var(--ink-muted)' }}>
-            {chartData.length} Datenpunkte angezeigt
+          <div className="text-[11px] ms-auto" style={{ color: 'var(--ink-muted)' }}>
+            {chartData.length} {loc.pointsShown}
           </div>
         </div>
 
@@ -541,14 +550,14 @@ export default function Progress({ state, setState }: ProgressProps) {
                   onBlur={() => setIsScrubbing(false)}
                   onChange={(e) => setScrubIdx(Number(e.target.value))}
                   className="absolute inset-0 w-full h-full opacity-0 cursor-pointer m-0"
-                  aria-label="Tag im Diagramm wählen"
+                  aria-label={loc.selectedDayAria}
                 />
               </div>
 
               <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
                 <div className="flex items-center gap-3 flex-wrap">
                   <span className="font-semibold" style={{ color: 'var(--ink)' }}>
-                    {formatDate(activePoint.fullDate)}
+                    {new Date(activePoint.fullDate).toLocaleDateString(dateLocale, { day: '2-digit', month: '2-digit', year: 'numeric' })}
                   </span>
                   <span className="tabular-nums font-medium" style={{ color: 'var(--accent)' }}>
                     {activePoint.screenHours}h {String(activePoint.screenMinutes).padStart(2, '0')}m
@@ -572,13 +581,13 @@ export default function Progress({ state, setState }: ProgressProps) {
               <RealisticCalendarIcon size={26} />
             </div>
             <h4 className="font-bold text-sm" style={{ color: 'var(--ink)' }}>
-              Keine Einträge für diesen Zeitraum
+              {loc.noEntriesTitle}
             </h4>
             <p className="text-xs mt-1" style={{ color: 'var(--ink-secondary)' }}>
-              Erfasse deinen ersten Tag, um die Diagramme zu aktivieren.
+              {loc.noEntriesSub}
             </p>
             <button className="btn-primary mt-4 text-xs py-2 px-4" onClick={() => setShowForm(true)}>
-              <Plus size={14} /> Jetzt erfassen
+              <Plus size={14} /> {loc.logNow}
             </button>
           </div>
         )}
@@ -589,7 +598,7 @@ export default function Progress({ state, setState }: ProgressProps) {
           style={{ backgroundColor: 'var(--raised)', borderColor: 'var(--border-hairline)', color: 'var(--ink-secondary)' }}
         >
           <Info size={15} className="flex-shrink-0" style={{ color: 'var(--accent)' }} />
-          <span>Neutrale Darstellung: entscheidend sind Inhalt, Zweck und eigenes Befinden.</span>
+          <span>{loc.neutralNote}</span>
         </div>
       </div>
 
@@ -602,11 +611,11 @@ export default function Progress({ state, setState }: ProgressProps) {
                 {t('progress.historyTitle')}
               </h3>
               <span className="tag tabular-nums">
-                {state.entries.length} {state.entries.length === 1 ? 'Eintrag' : 'Einträge'}
+                {state.entries.length} {state.entries.length === 1 ? loc.entrySingle : loc.entryPlural}
               </span>
             </div>
             <p className="text-xs mt-0.5" style={{ color: 'var(--ink-secondary)' }}>
-              Übersicht aller gespeicherten Tagesberichte
+              {loc.historySub}
             </p>
           </div>
         </div>
@@ -630,7 +639,7 @@ export default function Progress({ state, setState }: ProgressProps) {
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2.5 flex-wrap">
                       <span className="font-semibold text-base" style={{ color: 'var(--ink)' }}>
-                        {formatDate(entry.date)}
+                        {new Date(entry.date).toLocaleDateString(dateLocale, { day: '2-digit', month: '2-digit', year: 'numeric' })}
                       </span>
                       <span
                         className="text-xs font-semibold px-2.5 py-0.5 rounded-md tabular-nums"
@@ -669,8 +678,8 @@ export default function Progress({ state, setState }: ProgressProps) {
                     }}
                     className="p-2 rounded-lg transition-colors hover:bg-[var(--raised)]"
                     style={{ color: 'var(--ink-secondary)' }}
-                    title="Eintrag bearbeiten"
-                    aria-label="Eintrag bearbeiten"
+                    title={loc.editAria}
+                    aria-label={loc.editAria}
                   >
                     <Pencil size={15} />
                   </button>
@@ -678,8 +687,8 @@ export default function Progress({ state, setState }: ProgressProps) {
                     onClick={() => handleDelete(entry.id)}
                     className="p-2 rounded-lg transition-colors hover:bg-[var(--danger-soft)]"
                     style={{ color: 'var(--ink-secondary)' }}
-                    title="Eintrag löschen"
-                    aria-label="Eintrag löschen"
+                    title={loc.deleteAria}
+                    aria-label={loc.deleteAria}
                   >
                     <Trash2 size={15} />
                   </button>
@@ -689,7 +698,7 @@ export default function Progress({ state, setState }: ProgressProps) {
           </div>
         ) : (
           <div className="text-center py-6 text-xs" style={{ color: 'var(--ink-secondary)' }}>
-            Noch keine Einträge vorhanden.
+            {loc.emptyHistory}
           </div>
         )}
       </div>

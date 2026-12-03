@@ -4,6 +4,7 @@ import { RealisticMoodFace } from './RealisticIcons';
 import { DayEntry } from '../types';
 import { getTodayString } from '../storage';
 import { useI18n } from '../i18n';
+import { CORE_LOCALES } from '../locales/core';
 import { detectMoodFromText, emitMoodVibe } from '../mood';
 
 export interface DayEntryFormData {
@@ -27,7 +28,8 @@ export default function DayEntryForm({
   onSave,
   onCancel,
 }: DayEntryFormProps) {
-  const { t } = useI18n();
+  const { lang, t } = useI18n();
+  const loc = CORE_LOCALES[lang].form;
   const todayStr = getTodayString();
   const [form, setForm] = useState<DayEntryFormData>(() => ({
     date: initialEntry?.date ?? todayStr,
@@ -44,7 +46,7 @@ export default function DayEntryForm({
   const sliderPct = Math.min(100, Math.max(0, (totalMinutes / maxSliderMinutes) * 100));
   const moodPct = Math.min(100, Math.max(0, ((form.wellbeing - 1) / 4) * 100));
 
-  const moodLabels = ['', 'Sehr belastet', 'Eher mäßig', 'Ausgeglichen', 'Gut gelaunt', 'Ausgezeichnet'];
+  const moodLabels = loc.moodLabels;
   const roundedMood = Math.min(5, Math.max(1, Math.round(form.wellbeing)));
 
   const setTotalMinutes = (mins: number) => {
@@ -131,7 +133,7 @@ export default function DayEntryForm({
                   <span>{t('form.screenTime')}</span>
                 </div>
                 <div className="text-2xl font-medium tabular-nums mt-0.5" style={{ color: 'var(--ink)' }}>
-                  {form.screenTimeHours}h {String(form.screenTimeMinutes).padStart(2, '0')}m
+                  {form.screenTimeHours}{loc.hoursSuffix} {String(form.screenTimeMinutes).padStart(2, '0')}{loc.minutesSuffix}
                 </div>
               </div>
             </div>
@@ -143,20 +145,20 @@ export default function DayEntryForm({
                 onClick={() => setTotalMinutes(totalMinutes - 15)}
                 disabled={totalMinutes <= 0}
                 className="btn-secondary px-3 h-8 tabular-nums"
-                aria-label="15 Minuten weniger"
+                aria-label={loc.minus15Aria}
               >
                 <Minus size={14} strokeWidth={1.75} />
-                <span>15m</span>
+                <span>15{loc.minutesSuffix}</span>
               </button>
               <button
                 type="button"
                 onClick={() => setTotalMinutes(totalMinutes + 15)}
                 disabled={totalMinutes >= 15 * 60 + 45}
                 className="btn-secondary px-3 h-8 tabular-nums"
-                aria-label="15 Minuten mehr"
+                aria-label={loc.plus15Aria}
               >
                 <Plus size={14} strokeWidth={1.75} />
-                <span>15m</span>
+                <span>15{loc.minutesSuffix}</span>
               </button>
             </div>
           </div>
@@ -209,21 +211,21 @@ export default function DayEntryForm({
                 onBlur={() => setIsDragging(false)}
                 onChange={(e) => setTotalMinutes(Number(e.target.value))}
                 className="absolute inset-0 w-full h-full opacity-0 cursor-pointer m-0"
-                aria-label="Bildschirmzeit in Minuten"
+                aria-label={loc.screenTimeAria}
               />
             </div>
             <div className="flex justify-between text-[11px] tabular-nums mt-1" style={{ color: 'var(--ink-muted)' }}>
-              <span>0h</span>
-              <span>3h</span>
-              <span>6h</span>
-              <span>9h</span>
-              <span>12h+</span>
+              <span>0{loc.hoursSuffix}</span>
+              <span>3{loc.hoursSuffix}</span>
+              <span>6{loc.hoursSuffix}</span>
+              <span>9{loc.hoursSuffix}</span>
+              <span>12{loc.hoursSuffix}+</span>
             </div>
           </div>
         </div>
 
         <div>
-          <label className="label">Datum</label>
+          <label className="label">{loc.dateLabel}</label>
           <input
             type="date"
             className="input-field"
@@ -235,7 +237,7 @@ export default function DayEntryForm({
 
         <div>
           <div className="flex items-center justify-between mb-1.5">
-            <label className="label mb-0">Wohlbefinden (1.0 bis 5.0)</label>
+            <label className="label mb-0">{loc.wellbeingRangeLabel}</label>
             <div className="flex items-center gap-1.5 text-xs font-medium tabular-nums" style={{ color: 'var(--ink)' }}>
               <RealisticMoodFace level={roundedMood} size={16} />
               <span>{form.wellbeing.toFixed(1)} / 5</span>
@@ -292,7 +294,7 @@ export default function DayEntryForm({
                   setForm((f) => ({ ...f, wellbeing: val }));
                 }}
                 className="absolute inset-0 w-full h-full opacity-0 cursor-pointer m-0"
-                aria-label="Wohlbefinden von 1 bis 5"
+                aria-label={loc.wellbeingAria}
               />
             </div>
 
@@ -316,11 +318,11 @@ export default function DayEntryForm({
         </div>
 
         <div className="sm:col-span-2">
-          <label className="label">Notiz zum Tag (optional)</label>
+          <label className="label">{loc.noteLabel}</label>
           <input
             type="text"
             className="input-field"
-            placeholder="z.B. Handy abends früher weggelegt"
+            placeholder={loc.notePlaceholder}
             value={form.note}
             onChange={(e) => {
               const val = e.target.value;

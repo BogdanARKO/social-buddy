@@ -1,4 +1,4 @@
-import { useState } from 'react';
+﻿import { useState } from 'react';
 import {
   ChevronRight, ChevronLeft, Check, BookOpen, Brain, Lightbulb,
   CheckCircle2, XCircle, Zap
@@ -7,388 +7,7 @@ import { RealisticTrophyIcon } from '../components/RealisticIcons';
 import { AppState, LessonProgress } from '../types';
 import { updateLessonProgress, saveState } from '../storage';
 import { useI18n } from '../i18n';
-
-interface Lesson {
-  id: string;
-  title: string;
-  tag: string;
-  readTime: string;
-  summary: string;
-  content: Section[];
-  quiz: QuizQuestion[];
-}
-
-interface Section {
-  type: 'text' | 'fact' | 'example' | 'heading';
-  content: string;
-}
-
-interface QuizQuestion {
-  question: string;
-  options: string[];
-  correct: number;
-  explanation: string;
-}
-
-const LESSONS: Lesson[] = [
-  {
-    id: 'gehirn',
-    title: 'Wie beeinflussen soziale Medien unser Gehirn?',
-    tag: 'Neurowissenschaft',
-    readTime: '5 min',
-    summary: 'Warum Jugendliche besonders empfänglich für digitale Reize sind und was im Belohnungszentrum geschieht.',
-    content: [
-      {
-        type: 'text',
-        content:
-          'Soziale Medien sind meisterhaft darin gestaltet, unsere Aufmerksamkeit zu binden. Um zu verstehen, warum das so mühelos funktioniert, lohnt sich ein Blick auf die Reifung des menschlichen Gehirns in der Jugend.',
-      },
-      { type: 'heading', content: 'Die Gehirnentwicklung im Jugendalter' },
-      {
-        type: 'text',
-        content:
-          'Im Alter von 14 bis 18 Jahren befindet sich das Gehirn in einer intensiven Umbauphase. Das limbische System – zuständig für Emotionen, Neugier und die Suche nach sozialer Anerkennung – ist bereits voll aktiv. Der präfrontale Kortex hingegen, der als innere Vernunftbremse für Impulskontrolle und langfristige Planung sorgt, reift erst bis Mitte zwanzig vollständig aus.',
-      },
-      {
-        type: 'fact',
-        content:
-          'Wissenschaftlicher Fakt: Jugendliche reagieren neurobiologisch messbar stärker auf soziale Belohnungen (Likes, Kommentare, Blicke) als Kinder oder ältere Erwachsene. Das ist evolutionär sinnvoll für das Finden der eigenen Rolle in der Gruppe.',
-      },
-      { type: 'heading', content: 'Variable Belohnung: Das Spielautomaten-Prinzip' },
-      {
-        type: 'text',
-        content:
-          'Social-Media-Feeds arbeiten mit dem Prinzip der variablen Belohnung. Du weißt vor dem Wischen nie, ob der nächste Clip lustig, langweilig oder spektakulär ist. Genau diese Ungewissheit führt zu wiederholter Dopaminausschüttung.',
-      },
-      {
-        type: 'example',
-        content:
-          'Alltagsbeispiel: Du möchtest nur kurz die Uhrzeit nachsehen, siehst ein rotes Benachrichtigungs-Badge und bist 20 Minuten später noch auf der Entdecken-Seite. Dieser Automatismus ist kein persönlicher Willensmangel, sondern das Ergebnis von Verhaltenspsychologie im Interface-Design.',
-      },
-    ],
-    quiz: [
-      {
-        question: 'Warum sind Jugendliche besonders empfänglich für Likes und Benachrichtigungen?',
-        options: [
-          'Weil Jugendliche weniger Schlaf brauchen',
-          'Weil das emotionale Belohnungssystem früher reift als die rationale Impulskontrolle',
-          'Weil Jugendliche keine Hobbys haben',
-          'Weil Social Media nur für Jugendliche entwickelt wird',
-        ],
-        correct: 1,
-        explanation:
-          'Das limbische Belohnungssystem ist in der Pubertät hochempfindlich, während der präfrontale Kortex (Impulskontrolle) noch reift.',
-      },
-      {
-        question: 'Was versteht man unter „variabler Belohnung“ in Apps?',
-        options: [
-          'Dass Apps monatlich unterschiedlich viel Geld kosten',
-          'Dass Reize und Inhalte unvorhersehbar auftreten, was die Neugier maximiert',
-          'Dass man immer genau weiß, was als Nächstes kommt',
-          'Dass die App-Farben sich täglich ändern',
-        ],
-        correct: 1,
-        explanation:
-          'Unvorhersehbare Belohnungen (wie beim Spielautomaten) halten die Aufmerksamkeit besonders stark aufrecht.',
-      },
-    ],
-  },
-  {
-    id: 'dopamin',
-    title: 'Dopamin und das Belohnungssystem',
-    tag: 'Psychologie',
-    readTime: '6 min',
-    summary: 'Die Rolle des Botenstoffs Dopamin bei der Motivation und warum schnelle Kicks anstrengend werden können.',
-    content: [
-      {
-        type: 'text',
-        content:
-          'Dopamin wird in den Medien oft vereinfacht als „Glückshormon“ bezeichnet. In der Hirnforschung versteht man Dopamin jedoch präziser als das Molekül des Verlangens und der Motivation („Wollen“, nicht „Mögen“).',
-      },
-      { type: 'heading', content: 'Die Erwartung treibt uns an' },
-      {
-        type: 'text',
-        content:
-          'Dopamin wird bereits ausgeschüttet, wenn wir eine mögliche Belohnung erwarten – etwa beim Aufleuchten des Bildschirms oder beim Öffnen von Instagram. Es erzeugt einen Drang, aktiv nachzuschauen.',
-      },
-      {
-        type: 'fact',
-        content:
-          'Fakt: Nach einem schnellen Dopaminkick fällt das Niveau kurzfristig unter den Ausgangswert. Dieser leichte Tiefpunkt erzeugt das Bedürfnis, sofort weiterzuscrollen, um das Niveau wieder anzuheben.',
-      },
-      { type: 'heading', content: 'Schnelle Kicks vs. tiefe Zufriedenheit' },
-      {
-        type: 'text',
-        content:
-          'Kurze Videos (TikTok, Shorts, Reels) bieten blitzschnelle Reizwechsel im Sekundentakt. Gewöhnt sich das Gehirn an diese extrem hohe Reizdichte, können langsamere Aktivitäten wie das Lesen eines Buches, Lernen oder aufmerksames Zuhören zunächst zäh und langweilig wirken.',
-      },
-      {
-        type: 'example',
-        content:
-          'Alltagsbeispiel: Du sitzt an einer Matheaufgabe. Nach 3 Minuten greift die Hand automatisch zum Handy, um für 30 Sekunden Reize zu tanken. Das Gehirn wählt den Weg des geringsten energetischen Widerstands.',
-      },
-    ],
-    quiz: [
-      {
-        question: 'Welche Hauptfunktion hat der Botenstoff Dopamin?',
-        options: [
-          'Er reguliert die Verdauung',
-          'Er steuert Antrieb, Motivation und die Erwartung von Belohnung',
-          'Er macht uns augenblicklich müde',
-          'Er senkt den Puls auf Null',
-        ],
-        correct: 1,
-        explanation:
-          'Dopamin treibt uns an, Belohnungen zu suchen und Neues zu entdecken – es ist das Molekül der Motivation.',
-      },
-    ],
-  },
-  {
-    id: 'psychische-gesundheit',
-    title: 'Social Media und psychische Gesundheit',
-    tag: 'Gesundheit',
-    readTime: '7 min',
-    summary: 'Was aktuelle Meta-Studien wirklich aussagen: Zusammenhänge, Nuancen und individuelle Faktoren.',
-    content: [
-      {
-        type: 'text',
-        content:
-          'Die Diskussion, ob Social Media krank macht, wird oft schwarz-weiß geführt. Die wissenschaftliche Datenlage ist differenzierter: Es kommt entscheidend auf die Nutzungsart und die eigene Ausgangslage an.',
-      },
-      { type: 'heading', content: 'Korrelation ist keine Kausalität' },
-      {
-        type: 'text',
-        content:
-          'Zahlreiche Studien belegen zwar einen statistischen Zusammenhang zwischen sehr hoher Nutzungsdauer (> 4–5 Stunden täglich) und Symptomen wie innerer Unruhe oder Niedergeschlagenheit. Allerdings ist oft unklar: Führt Social Media zu Unwohlsein – oder flüchten sich Jugendliche, denen es ohnehin nicht gut geht, häufiger in den virtuellen Raum?',
-      },
-      {
-        type: 'fact',
-        content:
-          'Forschungsergebnis: Jugendliche, die Social Media aktiv nutzen (mit Freunden chatten, eigene kreative Inhalte teilen), berichten deutlich seltener von Einsamkeit als jene, die stundenlang rein passiv durch fremde Feeds scrollen.',
-      },
-      { type: 'heading', content: 'Wann wird die Nutzung riskant?' },
-      {
-        type: 'text',
-        content:
-          'Bedenklich wird es, wenn Social Media reale Schutzfaktoren verdrängt: ausreichend Schlaf, Bewegung, persönliche Freundschaften und Schulerfolg. Bleiben diese Grundpfeiler stabil, ist maßvolle Social-Media-Nutzung meist unproblematisch.',
-      },
-      {
-        type: 'example',
-        content:
-          'Alltagsbeispiel: Wenn du nach einem Schultag 30 Minuten lustige Memes mit Klassenkameraden austauschst, kann das entspannen. Wenn du jedoch bis 2 Uhr morgens scrollst und am nächsten Tag übermüdet bist, leidet dein Wohlbefinden.',
-      },
-    ],
-    quiz: [
-      {
-        question: 'Welche Nutzungsart von Social Media ist laut Studien tendenziell gesünder?',
-        options: [
-          'Stundenlanges passives Konsumieren fremder Luxus-Profile',
-          'Aktiver Austausch mit realen Freunden und kreatives Mitgestalten',
-          'Nutzung ausschließlich spät in der Nacht',
-          'Möglichst vielen fremden Influencern folgen',
-        ],
-        correct: 1,
-        explanation:
-          'Aktive soziale Interaktion stärkt Beziehungen, während passives Vergleichen Einsamkeit und Neid fördern kann.',
-      },
-    ],
-  },
-  {
-    id: 'selbstwert',
-    title: 'Selbstwertgefühl und sozialer Vergleich',
-    tag: 'Psychologie',
-    readTime: '6 min',
-    summary: 'Warum der ständige Vergleich mit kuratierten Scheinwelten unser Selbstbild belasten kann.',
-    content: [
-      {
-        type: 'text',
-        content:
-          'Menschen vergleichen sich natürlicherweise mit ihrem Umfeld. In früheren Zeiten war dieser Vergleich auf die Schulklasse oder den Sportverein begrenzt. Heute vergleichen wir uns rund um die Uhr mit den optisch und finanziell privilegiertesten Menschen weltweit.',
-      },
-      { type: 'heading', content: 'Das Phänomen des „Highlight-Reels“' },
-      {
-        type: 'text',
-        content:
-          'Ein Profil zeigt fast immer nur die Spitze des Eisbergs: perfekte Beleuchtung, schmeichelhafte Posen, Filter, Make-up und die glücklichsten Momente. Niemand teilt die 40 misslungenen Schnappschüsse davor oder den langweiligen Regentag.',
-      },
-      {
-        type: 'fact',
-        content:
-          'Psychologischer Effekt: Wenn wir unsere eigenen ungeschminkten Alltagssorgen mit den kuratierten Höhepunkten anderer vergleichen, schneiden wir im Kopf zwangsläufig schlechter ab („Aufwärtsvergleich“).',
-      },
-      { type: 'heading', content: 'Körperbild und Schönheitsideale' },
-      {
-        type: 'text',
-        content:
-          'Bearbeitungs-Tools und KI-Filter verändern Gesichter und Körper oft unbemerkt. Das Auge gewöhnt sich an künstliche Perfektion, sodass reale Merkmale (Hautunreinheiten, normale Körperformen) plötzlich als Makel wahrgenommen werden.',
-      },
-      {
-        type: 'example',
-        content:
-          'Tipp für den Alltag: Mach einen Feed-Frühjahrsputz. Entfolge allen Profilen, nach deren Betrachtung du dich kleiner, hässlicher oder unzulänglicher fühlst. Du schuldest niemandem dein Abonnement.',
-      },
-    ],
-    quiz: [
-      {
-        question: 'Was versteht man unter dem Begriff „Highlight-Reel“?',
-        options: [
-          'Ein neues Kamera-Feature in Smartphones',
-          'Die Tendenz, online fast nur die besten, geschönten Momente zu teilen',
-          'Eine Funktion zum Löschen von Videos',
-          'Ein beliebter Tanztrend',
-        ],
-        correct: 1,
-        explanation:
-          'Ein Highlight-Reel zeigt nur Best-of-Momente. Der Vergleich mit dem eigenen Normalzustand verzerrt die Realität.',
-      },
-    ],
-  },
-  {
-    id: 'schlaf',
-    title: 'Einfluss auf Schlaf und Konzentration',
-    tag: 'Gesundheit',
-    readTime: '5 min',
-    summary: 'Wie Blaulicht, Melatonin und ständige Benachrichtigungen unsere Erholung beeinflussen.',
-    content: [
-      {
-        type: 'text',
-        content:
-          'Guter Schlaf ist die Basis für gute Noten, emotionale Ausgeglichenheit und sportliche Leistungsfähigkeit. Doch bei über 70 % aller Jugendlichen liegt das Smartphone nachts in Griffweite.',
-      },
-      { type: 'heading', content: 'Blaulicht und die Melatonin-Bremse' },
-      {
-        type: 'text',
-        content:
-          'Das kurzwellige blaue Licht von Handy-Displays signalisiert den Fotorezeptoren im Auge: „Es ist Mittag!“. Dadurch wird die Ausschüttung des Schlafhormons Melatonin gehemmt, was das Einschlafen um bis zu eine Stunde verzögern kann.',
-      },
-      {
-        type: 'fact',
-        content:
-          'Neurologischer Fakt: Noch gravierender als das Licht ist die psychologische Aktivierung. Ein spannender Chat, ein empörendes Video oder Gaming versetzen das Gehirn in Alarmbereitschaft („Fight or Flight“ statt „Rest and Digest“).',
-      },
-      { type: 'heading', content: 'Konzentrations-Fragmentierung' },
-      {
-        type: 'text',
-        content:
-          'Jeder Ping unterbricht den sogenannten „Deep Work“-Zustand. Das Gehirn benötigt im Schnitt 10 bis 15 Minuten, um nach einer Ablenkung wieder zur vollen Konzentration auf eine Schulaufgabe zurückzukehren.',
-      },
-      {
-        type: 'example',
-        content:
-          'Empfehlung: Richte dir eine feste Lade-Station außerhalb des Schlafzimmers ein (z.B. im Flur) und verwende einen klassischen Wecker. Viele berichten bereits nach drei Tagen von spürbar mehr Energie am Morgen.',
-      },
-    ],
-    quiz: [
-      {
-        question: 'Welches Schlafhormon wird durch Displaylicht am Abend unterdrückt?',
-        options: ['Adrenalin', 'Melatonin', 'Insulin', 'Koffein'],
-        correct: 1,
-        explanation:
-          'Melatonin steuert den Tag-Nacht-Rhythmus. Blaues Licht hemmt seine Produktion und verzögert das Einschlafen.',
-      },
-    ],
-  },
-  {
-    id: 'algorithmen',
-    title: 'Algorithmen und endloses Scrollen',
-    tag: 'Technologie',
-    readTime: '6 min',
-    summary: 'Wie Empfehlungs-Systeme funktionieren und warum deine Verweildauer das Geschäftsmodell ist.',
-    content: [
-      {
-        type: 'text',
-        content:
-          'Die meisten Social-Media-Apps sind kostenlos. Doch ein bekanntes Sprichwort der Tech-Branche besagt: „Wenn du nicht für das Produkt bezahlst, bist du das Produkt.“ Genauer gesagt: Deine Aufmerksamkeit ist die Ware.',
-      },
-      { type: 'heading', content: 'Die Währung: Time on Device' },
-      {
-        type: 'text',
-        content:
-          'Plattformen verdienen ihr Geld mit digitaler Werbeeinblendung. Je mehr Minuten du pro Tag in der App verbringst, desto mehr Anzeigen können geschaltet werden. Algorithmen werden daher primär darauf trainiert, Verweildauer (Watchtime) zu maximieren – nicht dein Wohlbefinden.',
-      },
-      {
-        type: 'fact',
-        content:
-          'Technischer Hintergrund: Infinite Scroll (Endloses Scrollen) wurde bewusst erfunden, um sogenannte „Stopp-Signale“ zu beseitigen. Bei Büchern gibt es Kapitelenden, bei Zeitungen Seiten; der Feed hingegen hört niemals auf.',
-      },
-      { type: 'heading', content: 'Wie dich der Algorithmus scannt' },
-      {
-        type: 'text',
-        content:
-          'Es zählen nicht nur Likes. Der Algorithmus misst, wie viele Millisekunden du bei einem Video innehältst, ob du die Kommentare liest oder es an Freunde weiterleitest. Aus Tausenden Datenpunkten entsteht ein genaues psychologisches Profil deiner Interessen und Schwachstellen.',
-      },
-      {
-        type: 'example',
-        content:
-          'Gegenstrategie: Schaffe künstliche Stopp-Signale. Nutze Bildschirmsperren, deaktiviere Autoplay-Videos und nutze YouTube oder Instagram im Browser statt in der App.',
-      },
-    ],
-    quiz: [
-      {
-        question: 'Worauf sind Empfehlungs-Algorithmen wirtschaftlich hauptsächlich optimiert?',
-        options: [
-          'Auf das seelische Wohlbefinden der Nutzer',
-          'Auf maximale Bildschirm- und Nutzungszeit zur Steigerung von Werbeeinnahmen',
-          'Auf schulische Weiterbildung',
-          'Auf das Einsparen von Akkukapazität',
-        ],
-        correct: 1,
-        explanation:
-          'Werbefinanzierte Plattformen optimieren Algorithmen für Verweildauer, da mehr Zeit zu höheren Werbeeinnahmen führt.',
-      },
-    ],
-  },
-  {
-    id: 'positives',
-    title: 'Positive Seiten sozialer Medien',
-    tag: 'Chancen',
-    readTime: '5 min',
-    summary: 'Gemeinschaft, Bildung, Kreativität und Aktivismus: Wo Social Media das Leben bereichert.',
-    content: [
-      {
-        type: 'text',
-        content:
-          'Eine faire Analyse erfordert den Blick auf beide Seiten. Social Media ist ein wirkmächtiges Werkzeug – und bringt enorme positive Potenziale mit sich, wenn es reflektiert eingesetzt wird.',
-      },
-      { type: 'heading', content: 'Vernetzung und Identitätsfindung' },
-      {
-        type: 'text',
-        content:
-          'Für Jugendliche mit speziellen Hobbys (Coding, seltene Sportarten, Kunst, Nischenmusik) bieten Online-Communities die Chance, Gleichgesinnte weltweit zu finden. Auch für marginalisierte Gruppen oder bei seltenen Fragestellungen bietet das Netz wertvollen Rückhalt.',
-      },
-      {
-        type: 'fact',
-        content:
-          'Chance: Unzählige Jugendliche erlernen über Plattformen wie YouTube oder TikTok Fremdsprachen, Programmiersprachen, Instrumente oder vertiefen Schulwissen in Biologie, Geschichte und Physik.',
-      },
-      { type: 'heading', content: 'Demokratie & gesellschaftliches Engagement' },
-      {
-        type: 'text',
-        content:
-          'Jugendbewegungen wie Fridays for Future, mentale Aufklärung oder Spendenaktionen für soziale Zwecke haben gezeigt, wie soziale Medien jungen Menschen eine starke Stimme geben können.',
-      },
-      {
-        type: 'example',
-        content:
-          'Fazit: Das Ziel ist nicht der Verzicht („Abstinenz“), sondern **digitale Souveränität**. Nutze Social Media als Werkzeug für deine echten Ziele – lass dich nicht vom Werkzeug benutzen.',
-      },
-    ],
-    quiz: [
-      {
-        question: 'Wie lautet das Fazit für einen zeitgemäßen Umgang mit sozialen Medien?',
-        options: [
-          'Vollständiger Verzicht auf alle elektronischen Geräte',
-          'Digitale Souveränität: Das Smartphone bewusst und gezielt als Werkzeug nutzen',
-          'Social Media ohne jegliche Regeln rund um die Uhr konsumieren',
-          'Nur noch offline Bücher lesen und nichts anderes',
-        ],
-        correct: 1,
-        explanation:
-          'Digitale Souveränität bedeutet, Technik selbstbestimmt für eigene Ziele einzusetzen, ohne sich von ihr lenken zu lassen.',
-      },
-    ],
-  },
-];
+import { LEARN_LOCALES } from '../locales/learn';
 
 interface LearnProps {
   state: AppState;
@@ -396,13 +15,16 @@ interface LearnProps {
 }
 
 export default function Learn({ state, setState }: LearnProps) {
-  const { t } = useI18n();
+  const { lang, t } = useI18n();
+  const learnLoc = LEARN_LOCALES[lang];
+  const ui = learnLoc.ui;
+  const lessons = learnLoc.lessons;
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<'reading' | 'quiz'>('reading');
   const [quizAnswers, setQuizAnswers] = useState<number[]>([]);
   const [quizSubmitted, setQuizSubmitted] = useState(false);
 
-  const currentLesson = selectedId ? LESSONS.find((l) => l.id === selectedId) : null;
+  const currentLesson = selectedId ? lessons.find((l) => l.id === selectedId) : null;
   const progressList = state.lessonProgress;
 
   const isCompleted = (id: string) => progressList.some((p) => p.lessonId === id && p.completed);
@@ -440,8 +62,8 @@ export default function Learn({ state, setState }: LearnProps) {
     setState(updated);
   };
 
-  const completedCount = LESSONS.filter((l) => isCompleted(l.id)).length;
-  const progressPct = Math.round((completedCount / LESSONS.length) * 100);
+  const completedCount = lessons.filter((l) => isCompleted(l.id)).length;
+  const progressPct = Math.round((completedCount / lessons.length) * 100);
 
   // VIEW 1: LESSON DETAIL
   if (currentLesson) {
@@ -484,7 +106,7 @@ export default function Learn({ state, setState }: LearnProps) {
               boxShadow: activeTab === 'reading' ? '0 2px 8px rgba(25, 75, 53, 0.08)' : 'none',
             }}
           >
-            <BookOpen size={14} /> Lektion lesen
+            <BookOpen size={14} /> {ui.readTab}
           </button>
 
           <button
@@ -496,7 +118,7 @@ export default function Learn({ state, setState }: LearnProps) {
               boxShadow: activeTab === 'quiz' ? '0 2px 8px rgba(25, 75, 53, 0.08)' : 'none',
             }}
           >
-            <Zap size={14} /> Wissenstest ({currentLesson.quiz.length})
+            <Zap size={14} /> {ui.quizTab} ({currentLesson.quiz.length})
           </button>
         </div>
 
@@ -529,7 +151,7 @@ export default function Learn({ state, setState }: LearnProps) {
                   >
                     <div className="flex items-center gap-2 font-bold mb-1" style={{ color: 'var(--accent)' }}>
                       <Lightbulb size={16} />
-                      <span>Fakten-Check</span>
+                      <span>{ui.factLabel}</span>
                     </div>
                     {sec.content}
                   </div>
@@ -549,7 +171,7 @@ export default function Learn({ state, setState }: LearnProps) {
                   >
                     <div className="flex items-center gap-2 font-bold mb-1 text-orange-800">
                       <Brain size={16} />
-                      <span>Alltagsbeispiel</span>
+                      <span>{ui.exampleLabel}</span>
                     </div>
                     {sec.content}
                   </div>
@@ -565,11 +187,11 @@ export default function Learn({ state, setState }: LearnProps) {
 
             <div className="pt-4 border-t flex flex-wrap gap-3 items-center justify-between" style={{ borderColor: 'var(--border-hairline)' }}>
               <div className="text-xs font-medium" style={{ color: 'var(--ink-secondary)' }}>
-                Lektion verstanden? Teste dein Wissen!
+                {ui.quizCtaTitle}
               </div>
               <button className="btn-primary text-xs" onClick={() => setActiveTab('quiz')}>
-                <span>Zum Wissenstest</span>
-                <ChevronRight size={15} />
+                <span>{ui.quizTab}</span>
+                <ChevronRight size={15} className="rtl:rotate-180" />
               </button>
             </div>
           </div>
@@ -583,16 +205,16 @@ export default function Learn({ state, setState }: LearnProps) {
               return (
                 <div key={qIdx} className="card space-y-4">
                   <div className="flex items-center justify-between">
-                    <span className="tag text-[10px]">Frage {qIdx + 1}</span>
+                    <span className="tag text-[10px]">{ui.questionLabel} {qIdx + 1}</span>
                     {quizSubmitted && (
                       <span className="text-xs font-bold">
                         {selectedOpt === q.correct ? (
                           <span className="text-emerald-600 flex items-center gap-1">
-                            <CheckCircle2 size={15} /> Richtig
+                            <CheckCircle2 size={15} /> {ui.correctLabel}
                           </span>
                         ) : (
                           <span className="text-red-500 flex items-center gap-1">
-                            <XCircle size={15} /> Nicht ganz
+                            <XCircle size={15} /> {ui.almostRightLabel}
                           </span>
                         )}
                       </span>
@@ -657,7 +279,7 @@ export default function Learn({ state, setState }: LearnProps) {
                         color: 'var(--ink)',
                       }}
                     >
-                      <strong className="block mb-0.5">Erklärung:</strong> {q.explanation}
+                      <strong className="block mb-0.5">{ui.explanationLabel}</strong> {q.explanation}
                     </div>
                   )}
                 </div>
@@ -671,7 +293,7 @@ export default function Learn({ state, setState }: LearnProps) {
                 disabled={quizAnswers.length < currentLesson.quiz.length}
                 onClick={handleCompleteQuiz}
               >
-                <span>Antworten prüfen</span>
+                <span>{ui.checkAnswersBtn}</span>
                 <CheckCircle2 size={16} />
               </button>
             ) : (
@@ -686,15 +308,15 @@ export default function Learn({ state, setState }: LearnProps) {
                   <RealisticTrophyIcon size={26} />
                 </div>
                 <h4 className="text-base font-bold" style={{ color: 'var(--ink)' }}>
-                  Wissenstest abgeschlossen!
+                  {ui.quizDoneTitle}
                 </h4>
                 <p className="text-xs text-slate-500 mt-1 mb-4">
                   {currentLesson.quiz.every((q, idx) => quizAnswers[idx] === q.correct)
-                    ? 'Perfekt! Du hast alle Fragen auf Anhieb richtig beantwortet.'
-                    : 'Gute Arbeit! Lies dir die Erklärungen bei den Fragen durch.'}
+                    ? ui.quizPerfectDesc
+                    : ui.quizGoodDesc}
                 </p>
                 <button className="btn-secondary text-xs" onClick={() => setSelectedId(null)}>
-                  Zurück zu allen Lektionen
+                  {ui.backToAllBtn}
                 </button>
               </div>
             )}
@@ -722,13 +344,15 @@ export default function Learn({ state, setState }: LearnProps) {
             className="w-9 h-9 rounded-lg flex items-center justify-center font-bold text-sm tabular-nums"
             style={{ backgroundColor: 'var(--accent-soft)', color: 'var(--accent)' }}
           >
-            {completedCount}/{LESSONS.length}
+            {completedCount}/{lessons.length}
           </div>
           <div>
             <div className="text-xs font-bold" style={{ color: 'var(--ink)' }}>
-              Fortschritt
+              {ui.progressTitle}
             </div>
-            <div className="text-[11px]" style={{ color: 'var(--ink-secondary)' }}>{progressPct}% abgeschlossen</div>
+            <div className="text-[11px]" style={{ color: 'var(--ink-secondary)' }}>
+              {progressPct}% {ui.completedWord}
+            </div>
           </div>
         </div>
       </div>
@@ -736,8 +360,10 @@ export default function Learn({ state, setState }: LearnProps) {
       {/* Progress Bar Container */}
       <div className="card p-4">
         <div className="flex items-center justify-between text-xs font-bold mb-2" style={{ color: 'var(--ink)' }}>
-          <span>Lernfortschritt</span>
-          <span>{completedCount} von {LESSONS.length} Lektionen abgeschlossen</span>
+          <span>{ui.learningProgressTitle}</span>
+          <span>
+            {completedCount} {ui.ofWord} {lessons.length} {ui.completedWord}
+          </span>
         </div>
         <div className="h-2 rounded-full overflow-hidden" style={{ backgroundColor: 'var(--raised)' }}>
           <div
@@ -752,7 +378,7 @@ export default function Learn({ state, setState }: LearnProps) {
 
       {/* Lesson Cards Grid */}
       <div className="space-y-3">
-        {LESSONS.map((lesson, idx) => {
+        {lessons.map((lesson, idx) => {
           const isDone = isCompleted(lesson.id);
           const passed = isQuizPassed(lesson.id);
 
@@ -778,10 +404,10 @@ export default function Learn({ state, setState }: LearnProps) {
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-2 flex-wrap mb-1">
                     <span className="tag text-[10px]">{lesson.tag}</span>
-                    <span className="text-[11px] font-medium" style={{ color: 'var(--ink-muted)' }}>· {lesson.readTime}</span>
+                    <span className="text-[11px] font-medium" style={{ color: 'var(--ink-muted)' }}>В· {lesson.readTime}</span>
                     {passed && (
                       <span className="tag tag-accent text-[10px]">
-                        Bestanden
+                        {ui.passedBadge}
                       </span>
                     )}
                   </div>

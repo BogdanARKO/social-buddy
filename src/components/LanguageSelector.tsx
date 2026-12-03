@@ -1,9 +1,11 @@
 import { useState, useRef, useEffect } from 'react';
 import { Globe, Check, ChevronDown } from 'lucide-react';
 import { LANGUAGES, useI18n } from '../i18n';
+import { CORE_LOCALES } from '../locales/core';
 
 export default function LanguageSelector() {
   const { lang, setLang } = useI18n();
+  const a11y = CORE_LOCALES[lang].a11y;
   const [open, setOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
 
@@ -30,7 +32,7 @@ export default function LanguageSelector() {
           borderColor: 'var(--border-hairline)',
           color: 'var(--ink)',
         }}
-        aria-label="Select language"
+        aria-label={a11y.languageSelectAria}
         aria-expanded={open}
         aria-haspopup="listbox"
       >
@@ -50,7 +52,7 @@ export default function LanguageSelector() {
       {open && (
         <div
           role="listbox"
-          aria-label="Languages"
+          aria-label={a11y.languageSelectAria}
           className="absolute end-0 mt-2 w-48 modal-surface overflow-hidden z-50 fade-in p-1.5 space-y-0.5"
         >
           {LANGUAGES.map((item) => {

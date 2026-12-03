@@ -5,132 +5,10 @@ import {
   RadarChart, PolarGrid, PolarAngleAxis, Radar, ResponsiveContainer, PolarRadiusAxis
 } from 'recharts';
 
-const QUESTIONS = [
-  {
-    id: 1,
-    text: 'Wie oft überprüfst du dein Smartphone, ohne einen konkreten Anlass oder eine Benachrichtigung zu haben?',
-    dimension: 'Impulsivität',
-  },
-  {
-    id: 2,
-    text: 'Fällt es dir schwer, dein Handy wegzulegen, wenn du dich eigentlich auf Hausaufgaben oder Lernen konzentrieren möchtest?',
-    dimension: 'Fokus',
-  },
-  {
-    id: 3,
-    text: 'Nutzt du Social-Media-Apps direkt nach dem Aufwachen noch im Bett?',
-    dimension: 'Morgenroutine',
-  },
-  {
-    id: 4,
-    text: 'Beeinflusst der Konsum von Social Media deine Stimmung – fühlst du dich danach manchmal unzufriedener oder gestresst?',
-    dimension: 'Wohlbefinden',
-  },
-  {
-    id: 5,
-    text: 'Vergleichst du dein Aussehen, deine Freizeit oder deine Noten mit Profilen, die du online siehst?',
-    dimension: 'Selbstwert',
-  },
-  {
-    id: 6,
-    text: 'Bleibst du abends oder nachts länger online als du dir fest vorgenommen hattest?',
-    dimension: 'Schlafhygiene',
-  },
-  {
-    id: 7,
-    text: 'Nutzt du dein Smartphone noch im Bett, obwohl du bereits müde bist und schlafen möchtest?',
-    dimension: 'Schlafhygiene',
-  },
-  {
-    id: 8,
-    text: 'Reagierst du auf Push-Benachrichtigungen fast immer sofort, egal was du gerade tust?',
-    dimension: 'Ablenkung',
-  },
-  {
-    id: 9,
-    text: 'Fühlst du dich unruhig oder angespannt, wenn du für längere Zeit keinen Zugriff auf dein Smartphone hast?',
-    dimension: 'FOMO & Bindung',
-  },
-  {
-    id: 10,
-    text: 'Öffnest du Social Media oft aus reiner Langeweile, statt bewusst nach etwas Bestimmtem zu suchen?',
-    dimension: 'Achtsamkeit',
-  },
-];
-
-const OPTIONS = [
-  { label: 'Nie', score: 0 },
-  { label: 'Selten', score: 1 },
-  { label: 'Manchmal', score: 2 },
-  { label: 'Oft', score: 3 },
-  { label: 'Sehr oft', score: 4 },
-];
-
-function getResultEvaluation(score: number): {
-  level: string;
-  badgeBg: string;
-  badgeColor: string;
-  borderColor: string;
-  headline: string;
-  description: string;
-  recommendations: string[];
-} {
-  if (score <= 12) {
-    return {
-      level: 'Sehr bewusste Balance',
-      badgeBg: 'var(--accent-soft)',
-      badgeColor: 'var(--ink)',
-      borderColor: 'var(--accent)',
-      headline: 'Hervorragender, selbstbestimmter Umgang',
-      description:
-        'Deine Antworten zeigen, dass du dein Smartphone überwiegend als gezieltes Werkzeug und Kommunikationsmittel nutzt. Du lässt dich selten von Algorithmen oder FOMO vereinnahmen und behältst die Kontrolle über deinen Alltag.',
-      recommendations: [
-        'Behalte deine gesunden Routinen (z.B. handyfreie Zeiten) unbedingt bei.',
-        'Vertiefe in unserer Lernzone dein Hintergrundwissen über Algorithmen.',
-        'Teile deine bewährten Strategien gerne mit Freundinnen und Mitschülern.',
-      ],
-    };
-  }
-
-  if (score <= 24) {
-    return {
-      level: 'Typische Alltagsnutzung',
-      badgeBg: 'var(--warn-soft)',
-      badgeColor: 'var(--warn)',
-      borderColor: 'rgba(224, 139, 79, 0.35)',
-      headline: 'Guter Überblick mit einzelnen Optimierungschancen',
-      description:
-        'Dein Ergebnis entspricht dem typischen Verhalten vieler Jugendlicher in der 10. Klasse. Viele Gewohnheiten laufen gut, in manchen Situationen (z.B. vor dem Schlafen oder bei Langeweile) zieht dich das Smartphone jedoch unbemerkt in den Autopiloten.',
-      recommendations: [
-        'Probiere die 5-Minuten-Handypause aus dem Bereich „Hilfe & Übungen“.',
-        'Deaktiviere Push-Benachrichtigungen für die zwei Apps, die dich am meisten ablenken.',
-        'Schaffe dir abends eine handyfreie Zone ca. 30 Minuten vor dem Schlafen.',
-        'Nutze die tägliche Tracking-Funktion in Social Buddy zur Selbstbeobachtung.',
-      ],
-    };
-  }
-
-  return {
-    level: 'Erhöhter Reflexionsbedarf',
-    badgeBg: 'var(--warn-soft)',
-    badgeColor: 'var(--warn)',
-    borderColor: 'rgba(224, 139, 79, 0.35)',
-    headline: 'Wertvoller Impuls für mehr Achtsamkeit',
-    description:
-      'Deine Antworten deuten darauf hin, dass Social Media in deinem Alltag momentan viel Raum einnimmt und gelegentlich Energie raubt. Das ist kein persönliches Versagen – die Apps sind genau darauf ausgelegt. Betrachte dieses Ergebnis als Chance, bewusst gegenzusteuern.',
-    recommendations: [
-      'Beginne mit kleinen Schritten: z.B. kein Smartphone während der Mahlzeiten.',
-      'Räume deinen Social-Media-Feed auf: Entfolge allen Accounts, die Druck oder Unbehagen auslösen.',
-      'Lade dein Smartphone abends außerhalb deines Schlafzimmers auf.',
-      'Besprich deine Erfahrungen offen mit Freunden oder deiner Familie.',
-      'Wende dich bei dauerhaftem seelischen Druck vertrauensvoll an Vertrauenslehrer oder Beratungsstellen.',
-    ],
-  };
-}
-
 import { AppState } from '../types';
 import { saveSelfCheckResult, saveState } from '../storage';
 import { useI18n } from '../i18n';
+import { CORE_LOCALES } from '../locales/core';
 
 interface SelfCheckProps {
   state: AppState;
@@ -138,20 +16,23 @@ interface SelfCheckProps {
 }
 
 export default function SelfCheck({ state, setState }: SelfCheckProps) {
-  const { t } = useI18n();
+  const { lang, t } = useI18n();
+  const loc = CORE_LOCALES[lang].selfcheck;
+  const questions = loc.questions;
+  const options = loc.options;
   const [step, setStep] = useState<'intro' | 'quiz' | 'result'>(() => {
     return state.lastSelfCheckResult ? 'result' : 'intro';
   });
   const [currentIndex, setCurrentIndex] = useState(0);
   const [answers, setAnswers] = useState<number[]>(() => {
-    return state.lastSelfCheckResult ? state.lastSelfCheckResult.answers : Array(QUESTIONS.length).fill(-1);
+    return state.lastSelfCheckResult ? state.lastSelfCheckResult.answers : Array(questions.length).fill(-1);
   });
   const [selectedScore, setSelectedScore] = useState<number | null>(null);
 
   const handleStart = () => {
     setStep('quiz');
     setCurrentIndex(0);
-    setAnswers(Array(QUESTIONS.length).fill(-1));
+    setAnswers(Array(questions.length).fill(-1));
     setSelectedScore(null);
   };
 
@@ -167,7 +48,7 @@ export default function SelfCheck({ state, setState }: SelfCheckProps) {
     setAnswers(newAnswers);
     setSelectedScore(null);
 
-    if (currentIndex < QUESTIONS.length - 1) {
+    if (currentIndex < questions.length - 1) {
       setCurrentIndex((i) => i + 1);
     } else {
       const score = newAnswers.filter((a) => a >= 0).reduce((sum, val) => sum + val, 0);
@@ -186,12 +67,22 @@ export default function SelfCheck({ state, setState }: SelfCheckProps) {
   };
 
   const totalScore = answers.filter((a) => a >= 0).reduce((sum, val) => sum + val, 0);
-  const maxPossible = QUESTIONS.length * 4; // 40
-  const evaluation = getResultEvaluation(totalScore);
+  const maxPossible = questions.length * 4; // 40
+  const evalMap = totalScore <= 13 ? loc.evalLow : totalScore <= 26 ? loc.evalMid : loc.evalHigh;
+  const evalColors =
+    totalScore <= 13
+      ? { borderColor: 'var(--accent)', badgeBg: 'var(--accent-soft)', badgeColor: 'var(--accent)' }
+      : totalScore <= 26
+        ? { borderColor: 'var(--warn)', badgeBg: 'var(--warn-soft)', badgeColor: 'var(--warn)' }
+        : { borderColor: '#d35400', badgeBg: 'rgba(211, 84, 0, 0.12)', badgeColor: '#d35400' };
+  const evaluation = {
+    ...evalMap,
+    ...evalColors,
+  };
 
   // Group into Radar categories
   const dimensionMap: Record<string, { sum: number; count: number }> = {};
-  QUESTIONS.forEach((q, idx) => {
+  questions.forEach((q, idx) => {
     if (!dimensionMap[q.dimension]) {
       dimensionMap[q.dimension] = { sum: 0, count: 0 };
     }
@@ -210,7 +101,7 @@ export default function SelfCheck({ state, setState }: SelfCheckProps) {
     };
   });
 
-  const progressPercent = Math.round(((currentIndex + 1) / QUESTIONS.length) * 100);
+  const progressPercent = Math.round(((currentIndex + 1) / questions.length) * 100);
 
   // VIEW 1: INTRO
   if (step === 'intro') {
@@ -236,10 +127,8 @@ export default function SelfCheck({ state, setState }: SelfCheckProps) {
           >
             <AlertCircle size={18} className="flex-shrink-0 mt-0.5" style={{ color: 'var(--accent)' }} />
             <div>
-              <strong className="block mb-0.5">Wissenschaftliche Einordnung & Vertraulichkeit:</strong>
-              Dieser Selbstcheck ist ein pädagogisches Reflexionsinstrument für die Projektarbeit.
-              Er dient der persönlichen Selbsterkenntnis und stellt keine medizinische oder
-              psychologische Diagnose dar. Alle Eingaben verbleiben lokal auf deinem Gerät.
+              <strong className="block mb-0.5">{loc.disclaimerTitle}</strong>
+              {loc.disclaimerBody}
             </div>
           </div>
 
@@ -249,10 +138,10 @@ export default function SelfCheck({ state, setState }: SelfCheckProps) {
                 <div className="w-8 h-8 icon-badge flex-shrink-0">
                   <RealisticSelfCheckIcon size={20} />
                 </div>
-                <span>10 alltagsnahe Fragen</span>
+                <span>{loc.cardQuestions}</span>
               </div>
               <p className="text-xs" style={{ color: 'var(--ink-secondary)' }}>
-                Zu Schlaf, Konzentration, Impulsen, Vergleichen und Gewohnheiten.
+                {loc.cardNeutral}
               </p>
             </div>
 
@@ -261,18 +150,18 @@ export default function SelfCheck({ state, setState }: SelfCheckProps) {
                 <div className="w-8 h-8 icon-badge-orange flex-shrink-0">
                   <RealisticTrophyIcon size={20} />
                 </div>
-                <span>Individuelles Radar-Profil</span>
+                <span>{loc.cardEval}</span>
               </div>
               <p className="text-xs" style={{ color: 'var(--ink-secondary)' }}>
-                Visuelle Auswertung mit klaren, motivierenden Empfehlungen.
+                {loc.radarSub}
               </p>
             </div>
           </div>
 
           <div className="pt-2">
             <button className="btn-primary w-full sm:w-auto" onClick={handleStart}>
-              <span>Selbstcheck jetzt starten</span>
-              <ChevronRight size={17} />
+              <span>{loc.startBtn}</span>
+              <ChevronRight size={17} className="rtl:rotate-180" />
             </button>
           </div>
         </div>
@@ -282,17 +171,17 @@ export default function SelfCheck({ state, setState }: SelfCheckProps) {
 
   // VIEW 2: QUIZ IN PROGRESS
   if (step === 'quiz') {
-    const currentQ = QUESTIONS[currentIndex];
+    const currentQ = questions[currentIndex];
 
     return (
       <div className="fade-in space-y-6 pb-8">
         <div>
           <div className="flex items-center justify-between mb-2">
             <div className="tag">
-              Frage {currentIndex + 1} von {QUESTIONS.length}
+              {loc.questionOf} {currentIndex + 1} / {questions.length}
             </div>
             <span className="text-xs font-bold" style={{ color: 'var(--accent)' }}>
-              {progressPercent}% abgeschlossen
+              {progressPercent}%
             </span>
           </div>
 
@@ -311,7 +200,7 @@ export default function SelfCheck({ state, setState }: SelfCheckProps) {
         <div className="card space-y-5">
           <div className="inline-block text-[11px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-md"
             style={{ backgroundColor: 'var(--accent-soft)', color: 'var(--ink)' }}>
-            Bereich: {currentQ.dimension}
+            {loc.dimensionLabel} {currentQ.dimension}
           </div>
 
           <h2 className="text-lg sm:text-xl font-bold leading-snug" style={{ color: 'var(--ink)' }}>
@@ -320,7 +209,7 @@ export default function SelfCheck({ state, setState }: SelfCheckProps) {
 
           {/* Option Buttons */}
           <div className="space-y-2.5 pt-2">
-            {OPTIONS.map((opt, optIdx) => {
+            {options.map((opt, optIdx) => {
               const isSelected = selectedScore === opt.score;
               return (
                 <button
@@ -368,7 +257,7 @@ export default function SelfCheck({ state, setState }: SelfCheckProps) {
               onClick={handleBack}
               disabled={currentIndex === 0}
             >
-              <ChevronLeft size={16} /> Zurück
+              <ChevronLeft size={16} className="rtl:rotate-180" /> {CORE_LOCALES[lang].modals.back}
             </button>
 
             <button
@@ -376,8 +265,8 @@ export default function SelfCheck({ state, setState }: SelfCheckProps) {
               onClick={handleNext}
               disabled={selectedScore === null}
             >
-              <span>{currentIndex === QUESTIONS.length - 1 ? 'Auswertung anzeigen' : 'Weiter'}</span>
-              <ChevronRight size={16} />
+              <span>{currentIndex === questions.length - 1 ? loc.finishBtn : t('selfcheck.next')}</span>
+              <ChevronRight size={16} className="rtl:rotate-180" />
             </button>
           </div>
         </div>
@@ -389,10 +278,10 @@ export default function SelfCheck({ state, setState }: SelfCheckProps) {
   return (
     <div className="fade-in space-y-6 pb-8">
       <div>
-        <div className="tag mb-2">Auswertung</div>
-        <h1 className="page-title">Dein persönliches Profil</h1>
+        <div className="tag mb-2">{loc.resultTag}</div>
+        <h1 className="page-title">{loc.resultTitle}</h1>
         <p className="page-subtitle">
-          Ergebnis deines Selbstchecks mit fundierten Hinweisen für den Schulalltag
+          {loc.resultSub}
         </p>
       </div>
 
@@ -432,10 +321,10 @@ export default function SelfCheck({ state, setState }: SelfCheckProps) {
       <div className="card">
         <div className="mb-4">
           <h3 className="text-base font-bold" style={{ color: 'var(--ink)' }}>
-            Dimensionen im Überblick (Radar-Chart)
+            {loc.radarTitle}
           </h3>
           <p className="text-xs" style={{ color: 'var(--ink-secondary)' }}>
-            Höhere Auslenkung bedeutet häufigeres Auftreten in der jeweiligen Kategorie (0–10)
+            {loc.radarSub}
           </p>
         </div>
 
@@ -461,7 +350,7 @@ export default function SelfCheck({ state, setState }: SelfCheckProps) {
         </div>
 
         <div className="text-center text-[11px] mt-2" style={{ color: 'var(--ink-muted)' }}>
-          Bereiche mit geringer Auslenkung spiegeln bereits hohe Selbstbestimmung wider.
+          {loc.radarFootnote}
         </div>
       </div>
 
@@ -470,7 +359,7 @@ export default function SelfCheck({ state, setState }: SelfCheckProps) {
         <div className="flex items-center gap-2 mb-4">
           <Lightbulb size={18} style={{ color: 'var(--accent)' }} />
           <h3 className="text-base font-bold" style={{ color: 'var(--ink)' }}>
-            Empfehlungen für deinen Schulalltag
+            {loc.recTitle}
           </h3>
         </div>
 
@@ -498,7 +387,7 @@ export default function SelfCheck({ state, setState }: SelfCheckProps) {
       {/* Retake Button */}
       <div className="pt-2">
         <button className="btn-secondary" onClick={handleStart}>
-          <RotateCcw size={15} /> Check wiederholen
+          <RotateCcw size={15} /> {loc.retakeBtn}
         </button>
       </div>
     </div>

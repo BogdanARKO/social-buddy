@@ -2,13 +2,15 @@ import { useState } from 'react';
 import { Compass, Shield, Layers, Eye, EyeOff, User } from 'lucide-react';
 import creatorPhoto from '../assets/421becea-c0b9-4077-91f4-8c93e74ff752.jpg';
 import { useI18n } from '../i18n';
+import { CORE_LOCALES } from '../locales/core';
 
 interface AboutProps {
   onOpenPrivacy?: () => void;
 }
 
 function RevealPortrait() {
-  const { t } = useI18n();
+  const { lang, t } = useI18n();
+  const creatorRole = CORE_LOCALES[lang].about.creatorRole;
   const [revealed, setRevealed] = useState(false);
   const [imgError, setImgError] = useState(false);
 
@@ -79,7 +81,7 @@ function RevealPortrait() {
         style={{ backgroundColor: 'rgba(18, 23, 33, 0.86)' }}
       >
         <div className="text-[11px] font-medium" style={{ color: '#c5cedb' }}>
-          Creator & Developer
+          {creatorRole}
         </div>
         <div className="font-semibold text-base tracking-tight" style={{ color: '#fafbfd' }}>
           Oleh Kivshar
@@ -90,7 +92,8 @@ function RevealPortrait() {
 }
 
 export default function About({ onOpenPrivacy }: AboutProps) {
-  const { t } = useI18n();
+  const { lang, t } = useI18n();
+  const loc = CORE_LOCALES[lang].about;
   return (
     <div className="fade-in space-y-6 pb-8">
       <div>
@@ -107,24 +110,20 @@ export default function About({ onOpenPrivacy }: AboutProps) {
 
           <div className="md:col-span-7 p-6 sm:p-8 flex flex-col justify-between space-y-5">
             <div className="space-y-4">
-              <span className="tag">Projektarbeit · Klasse 10</span>
+              <span className="tag">{loc.badge}</span>
 
               <h2 className="text-xl sm:text-2xl font-semibold leading-snug" style={{ color: 'var(--ink)' }}>
-                Entwickelt von Oleh Kivshar
+                {loc.headline}
               </h2>
 
               <p className="text-sm leading-relaxed" style={{ color: 'var(--ink-secondary)' }}>
-                Social Buddy entstand im Rahmen der Projektarbeit zum Thema{' '}
-                <strong style={{ color: 'var(--ink)' }}>„Einfluss sozialer Medien auf Jugendliche“</strong>.
-                Im Schulalltag zeigt sich oft, dass pauschale Verbote wenig bewirken. Jugendliche brauchen
-                ein sachliches Werkzeug, mit dem sie ihre eigenen Gewohnheiten selbst beobachten und
-                einordnen können.
+                {loc.p1Lead}{' '}
+                <strong style={{ color: 'var(--ink)' }}>{loc.p1Highlight}</strong>.{' '}
+                {loc.p1Rest}
               </p>
 
               <p className="text-sm leading-relaxed" style={{ color: 'var(--ink-secondary)' }}>
-                Die Web-App verbindet tägliches Bildschirmzeit- und Stimmungs-Tracking mit einem
-                10-teiligen Selbstcheck, Lektionen über Dopamin und Algorithmen sowie praktischen
-                Übungen wie dem Fokus-Timer und der 4-7-8-Atemtechnik.
+                {loc.p2}
               </p>
 
               <blockquote
@@ -135,8 +134,7 @@ export default function About({ onOpenPrivacy }: AboutProps) {
                   color: 'var(--ink-secondary)',
                 }}
               >
-                „Schon ein paar bewusste Minuten am Tag verändern, wie wir unser Smartphone nutzen
-                und wie viel echte Zeit für uns bleibt.“
+                {loc.quote}
               </blockquote>
             </div>
 
@@ -162,17 +160,16 @@ export default function About({ onOpenPrivacy }: AboutProps) {
               <Compass size={16} strokeWidth={1.5} />
             </div>
             <h3 className="text-base font-semibold" style={{ color: 'var(--ink)' }}>
-              Sachliche Auswertung statt Verbot
+              {loc.principle1Title}
             </h3>
             <p className="text-sm leading-relaxed" style={{ color: 'var(--ink-secondary)' }}>
-              Neutrale Darstellung deiner Gewohnheiten ohne moralischen Zeigefinger. Du definierst
-              dein eigenes Tagesziel und behältst die Kontrolle über jeden Eintrag.
+              {loc.principle1Body}
             </p>
           </div>
           {onOpenPrivacy && (
             <div>
               <button type="button" onClick={onOpenPrivacy} className="btn-secondary">
-                Datenschutz & Datenspeicherung ansehen
+                {loc.privacyBtn}
               </button>
             </div>
           )}
@@ -185,11 +182,10 @@ export default function About({ onOpenPrivacy }: AboutProps) {
             </div>
             <div>
               <h3 className="text-sm font-semibold" style={{ color: 'var(--ink)' }}>
-                Ruhige Gestaltung
+                {loc.principle2Title}
               </h3>
               <p className="text-xs leading-relaxed mt-1" style={{ color: 'var(--ink-secondary)' }}>
-                Keine blinkenden Ablenkungen, klare Kontraste im Tag- und Nachtmodus und reduzierte
-                Bewegungen für konzentriertes Arbeiten.
+                {loc.principle2Body}
               </p>
             </div>
           </div>
@@ -200,11 +196,10 @@ export default function About({ onOpenPrivacy }: AboutProps) {
             </div>
             <div>
               <h3 className="text-sm font-semibold" style={{ color: 'var(--ink)' }}>
-                Kontogebundene Speicherung
+                {loc.principle3Title}
               </h3>
               <p className="text-xs leading-relaxed mt-1" style={{ color: 'var(--ink-secondary)' }}>
-                Einträge werden erst nach der Anmeldung getrennt pro Konto gespeichert und nicht an
-                Werbenetzwerke weitergegeben.
+                {loc.principle3Body}
               </p>
             </div>
           </div>

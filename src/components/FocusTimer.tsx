@@ -1,25 +1,12 @@
 import { useState, useEffect, useRef } from 'react';
 import { Play, Pause, RotateCcw, Volume2, VolumeX, Wind, Timer, CheckCircle2 } from 'lucide-react';
 import { useI18n } from '../i18n';
+import { CORE_LOCALES } from '../locales/core';
 
 interface FocusTimerProps {
   sessionsCompleted: number;
   onSessionComplete: () => void;
 }
-
-const PRESETS = [
-  { id: 'pause', label: '5 Min Pause', minutes: 5, subtitle: 'Kurzer Scroll-Reset' },
-  { id: 'focus', label: '15 Min Fokus', minutes: 15, subtitle: 'Hausaufgaben ohne Handy' },
-  { id: 'deep', label: '25 Min Deep Work', minutes: 25, subtitle: 'Pomodoro-Lernblock' },
-];
-
-type BreathPhase = 'inhale' | 'hold' | 'exhale';
-
-const BREATH_PHASES: Array<{ phase: BreathPhase; label: string; seconds: number; hint: string }> = [
-  { phase: 'inhale', label: 'Einatmen', seconds: 4, hint: 'Ruhig durch die Nase' },
-  { phase: 'hold', label: 'Halten', seconds: 7, hint: 'Schultern locker lassen' },
-  { phase: 'exhale', label: 'Ausatmen', seconds: 8, hint: 'Langsam durch den Mund' },
-];
 
 function playGentleChime() {
   try {
@@ -47,7 +34,8 @@ function playGentleChime() {
 }
 
 export default function FocusTimer({ sessionsCompleted, onSessionComplete }: FocusTimerProps) {
-  const { t } = useI18n();
+  const { lang, t } = useI18n();
+  const loc = CORE_LOCALES[lang].timer;
   const [mode, setMode] = useState<'timer' | 'breath'>('timer');
   const [selectedMinutes, setSelectedMinutes] = useState(5);
   const [secondsLeft, setSecondsLeft] = useState(5 * 60);
@@ -55,10 +43,13 @@ export default function FocusTimer({ sessionsCompleted, onSessionComplete }: Foc
   const [soundEnabled, setSoundEnabled] = useState(true);
   const [justFinished, setJustFinished] = useState(false);
 
+  const presets = loc.presets;
+  const breathPhases = loc.breathPhases;
+
   // Breathing state
   const [breathRunning, setBreathRunning] = useState(false);
   const [breathPhaseIndex, setBreathPhaseIndex] = useState(0);
-  const [breathSecondLeft, setBreathSecondLeft] = useState(BREATH_PHASES[0].seconds);
+  const [breathSecondLeft, setBreathSecondLeft] = useState(breathPhases[0].seconds);
   const [breathCycles, setBreathCycles] = useState(0);
 
   const completedRef = useRef(onSessionComplete);
@@ -91,11 +82,11 @@ export default function FocusTimer({ sessionsCompleted, onSessionComplete }: Foc
       setBreathSecondLeft((prev) => {
         if (prev <= 1) {
           setBreathPhaseIndex((idx) => {
-            const nextIdx = (idx + 1) % BREATH_PHASES.length;
+            const nextIdx = (idx + 1) % breathPhases.length;
             if (nextIdx === 0) {
               setBreathCycles((c) => c + 1);
             }
-            setBreathSecondLeft(BREATH_PHASES[nextIdx].seconds);
+            setBreathSecondLeft(breathPhases[nextIdx].seconds);
             return nextIdx;
           });
           return 0;
@@ -104,7 +95,7 @@ export default function FocusTimer({ sessionsCompleted, onSessionComplete }: Foc
       });
     }, 1000);
     return () => window.clearInterval(id);
-  }, [breathRunning]);
+  }, [breathRunning, breathPhases]);
 
   const handleSelectPreset = (minutes: number) => {
     setRunning(false);
@@ -128,7 +119,7 @@ export default function FocusTimer({ sessionsCompleted, onSessionComplete }: Foc
   const mm = String(Math.floor(secondsLeft / 60)).padStart(2, '0');
   const ss = String(secondsLeft % 60).padStart(2, '0');
 
-  const currentBreath = BREATH_PHASES[breathPhaseIndex];
+  const currentBreath = breathPhases[breathPhaseIndex];
   const breathScale =
     !breathRunning
       ? 1
@@ -146,7 +137,7 @@ export default function FocusTimer({ sessionsCompleted, onSessionComplete }: Foc
           <div className="flex items-center gap-2.5">
             <span className="tag">{t('timer.tag')}</span>
             <span className="text-xs tabular-nums" style={{ color: 'var(--ink-muted)' }}>
-              {sessionsCompleted} Sessions
+              {sessionsCompleted} {loc.sessionsLabel}
             </span>
           </div>
           <h2 className="text-base font-medium mt-2" style={{ color: 'var(--ink)' }}>
@@ -215,7 +206,7 @@ export default function FocusTimer({ sessionsCompleted, onSessionComplete }: Foc
                   {mm}:{ss}
                 </span>
                 <span className="text-xs mt-0.5" style={{ color: 'var(--ink-muted)' }}>
-                  {running ? 'Handy weglegen' : justFinished ? 'Abgeschlossen' : 'Bereit'}
+                  {running ? loc.awayLabel : justFinished ? loc.finishedLabel : loc.readyLabel}
                 </span>
               </div>
             </div>
@@ -224,7 +215,7 @@ export default function FocusTimer({ sessionsCompleted, onSessionComplete }: Foc
           {/* Controls & Presets */}
           <div className="md:col-span-7 space-y-4">
             <div className="grid grid-cols-3 gap-2">
-              {PRESETS.map((p) => {
+              {presets.map((p) => {
                 const active = selectedMinutes === p.minutes;
                 return (
                   <button
@@ -253,7 +244,7 @@ export default function FocusTimer({ sessionsCompleted, onSessionComplete }: Foc
                 className="rounded-lg px-3.5 py-2 text-xs font-medium flex items-center gap-2 border"
                 style={{ backgroundColor: 'var(--accent-soft)', borderColor: 'var(--border-strong)', color: 'var(--accent)' }}
               >
-                <CheckCircle2 size={14} strokeWidth={1.5} /> Bewusste Auszeit abgeschlossen.
+                <CheckCircle2 size={14} strokeWidth={1.5} /> {loc.finishedBanner}
               </div>
             )}
 
@@ -281,8 +272,8 @@ export default function FocusTimer({ sessionsCompleted, onSessionComplete }: Foc
                 type="button"
                 onClick={() => setSoundEnabled((s) => !s)}
                 className="btn-secondary px-2.5"
-                title={soundEnabled ? 'Signalton aktiv' : 'Signalton stumm'}
-                aria-label="Signalton umschalten"
+                title={soundEnabled ? loc.soundOnTitle : loc.soundOffTitle}
+                aria-label={loc.soundToggleAria}
               >
                 {soundEnabled ? <Volume2 size={15} strokeWidth={1.5} /> : <VolumeX size={15} strokeWidth={1.5} />}
               </button>
@@ -306,7 +297,7 @@ export default function FocusTimer({ sessionsCompleted, onSessionComplete }: Foc
                   {breathRunning ? `${breathSecondLeft}s` : '4·7·8'}
                 </span>
                 <span className="text-[11px] opacity-85">
-                  {breathRunning ? currentBreath.label : 'Bereit'}
+                  {breathRunning ? currentBreath.label : loc.readyLabel}
                 </span>
               </div>
             </div>
@@ -315,8 +306,8 @@ export default function FocusTimer({ sessionsCompleted, onSessionComplete }: Foc
           <div className="md:col-span-7 space-y-4">
             <p className="text-sm leading-relaxed" style={{ color: 'var(--ink-secondary)' }}>
               {breathRunning
-                ? `${currentBreath.label}: ${currentBreath.hint} (Zyklus ${breathCycles + 1})`
-                : 'Ideal bei innerer Unruhe nach dem Weglegen des Handys: 4 Sekunden einatmen, 7 Sekunden halten, 8 Sekunden ruhig ausatmen.'}
+                ? `${currentBreath.label}: ${currentBreath.hint} (${loc.cycleLabel} ${breathCycles + 1})`
+                : loc.breathIntro}
             </p>
 
             <div className="flex flex-wrap items-center gap-2.5">
@@ -326,18 +317,18 @@ export default function FocusTimer({ sessionsCompleted, onSessionComplete }: Foc
                 onClick={() => {
                   if (!breathRunning) {
                     setBreathPhaseIndex(0);
-                    setBreathSecondLeft(BREATH_PHASES[0].seconds);
+                    setBreathSecondLeft(breathPhases[0].seconds);
                   }
                   setBreathRunning((r) => !r);
                 }}
               >
                 {breathRunning ? <Pause size={15} strokeWidth={1.5} /> : <Play size={15} strokeWidth={1.5} />}
-                <span>{breathRunning ? 'Atemübung stoppen' : 'Atemübung starten'}</span>
+                <span>{breathRunning ? loc.breathStop : loc.breathStart}</span>
               </button>
 
               {breathCycles > 0 && (
                 <span className="tag tabular-nums">
-                  {breathCycles} {breathCycles === 1 ? 'Zyklus' : 'Zyklen'} geschafft
+                  {breathCycles} {breathCycles === 1 ? loc.cycleSingle : loc.cyclePlural}
                 </span>
               )}
             </div>

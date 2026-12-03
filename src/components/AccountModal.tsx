@@ -2,6 +2,8 @@ import React, { useEffect, useRef, useState } from 'react';
 import { X, User, ShieldCheck, ShieldAlert, Phone, LogOut } from 'lucide-react';
 import { AuthUser, disableTwoFactor, enableTwoFactor, fetchCurrentUser } from '../auth';
 import { animateModalEntrance } from '../utils/motion';
+import { useI18n } from '../i18n';
+import { CORE_LOCALES } from '../locales/core';
 
 interface AccountModalProps {
   displayName: string;
@@ -9,28 +11,27 @@ interface AccountModalProps {
   onLogout: () => void;
 }
 
-interface CountryOption {
-  code: string;
-  name: string;
-  dial: string;
-  flag: string;
-}
-
-const COUNTRIES: CountryOption[] = [
-  { code: 'DE', name: 'Germany', dial: '+49', flag: '🇩🇪' },
-  { code: 'UA', name: 'Ukraine', dial: '+380', flag: '🇺🇦' },
-  { code: 'PL', name: 'Poland', dial: '+48', flag: '🇵🇱' },
-  { code: 'AT', name: 'Austria', dial: '+43', flag: '🇦🇹' },
-  { code: 'CH', name: 'Switzerland', dial: '+41', flag: '🇨🇭' },
-  { code: 'US', name: 'United States', dial: '+1', flag: '🇺🇸' },
-  { code: 'GB', name: 'United Kingdom', dial: '+44', flag: '🇬🇧' },
-  { code: 'FR', name: 'France', dial: '+33', flag: '🇫🇷' },
-  { code: 'ES', name: 'Spain', dial: '+34', flag: '🇪🇸' },
-  { code: 'IT', name: 'Italy', dial: '+39', flag: '🇮🇹' },
-  { code: 'NL', name: 'Netherlands', dial: '+31', flag: '🇳🇱' },
-];
+const COUNTRY_FLAGS: Record<string, string> = {
+  DE: '🇩🇪',
+  UA: '🇺🇦',
+  PL: '🇵🇱',
+  AT: '🇦🇹',
+  CH: '🇨🇭',
+  US: '🇺🇸',
+  GB: '🇬🇧',
+  FR: '🇫🇷',
+  ES: '🇪🇸',
+  IT: '🇮🇹',
+  NL: '🇳🇱',
+};
 
 export const AccountModal: React.FC<AccountModalProps> = ({ displayName, onClose, onLogout }) => {
+  const { lang } = useI18n();
+  const modals = CORE_LOCALES[lang].modals;
+  const loc = modals.account;
+  const serverErrFallback = CORE_LOCALES[lang].assistant.serverError;
+  const countries = loc.countries.map((c) => ({ ...c, flag: COUNTRY_FLAGS[c.code] || '' }));
+
   const panelRef = useRef<HTMLDivElement>(null);
   const [account, setAccount] = useState<AuthUser | null>(null);
 
@@ -55,12 +56,17 @@ export const AccountModal: React.FC<AccountModalProps> = ({ displayName, onClose
     };
   }, []);
 
-  const activeCountry = COUNTRIES.find((c) => c.code === selectedCountry) || null;
+  const activeCountry = countries.find((c) => c.code === selectedCountry) || null;
+
+  const mapServerError = (err?: string) => {
+    if (!err || err === 'Server unreachable. Please try again.') return serverErrFallback;
+    return err;
+  };
 
   const handleEnable2FA = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!activeCountry) {
-      setError('Please select your country on the left first.');
+      setError(loc.selectCountryError);
       return;
     }
     setError(null);
@@ -69,12 +75,12 @@ export const AccountModal: React.FC<AccountModalProps> = ({ displayName, onClose
     const res = await enableTwoFactor(activeCountry.dial, phone);
     setLoading(false);
     if (!res.ok || !res.user) {
-      setError(res.error || 'Failed to enable 2FA');
+      setError(mapServerError(res.error));
       return;
     }
     setAccount(res.user);
     setPhone('');
-    setSuccessMsg('Two-factor authentication is now enabled.');
+    setSuccessMsg(loc.enabledMsg);
   };
 
   const handleDisable2FA = async () => {
@@ -84,11 +90,11 @@ export const AccountModal: React.FC<AccountModalProps> = ({ displayName, onClose
     const res = await disableTwoFactor();
     setLoading(false);
     if (!res.ok || !res.user) {
-      setError(res.error || 'Failed to disable 2FA');
+      setError(mapServerError(res.error));
       return;
     }
     setAccount(res.user);
-    setSuccessMsg('Two-factor authentication disabled.');
+    setSuccessMsg(loc.disabledMsg);
   };
 
   return (
@@ -114,10 +120,10 @@ export const AccountModal: React.FC<AccountModalProps> = ({ displayName, onClose
             </div>
             <div>
               <h2 id="account-modal-title" className="text-base font-semibold leading-tight" style={{ color: 'var(--ink)' }}>
-                My Account
+                {loc.title}
               </h2>
               <p className="text-xs mt-0.5" style={{ color: 'var(--ink-secondary)' }}>
-                Account settings & two-factor authentication
+                {loc.subtitle}
               </p>
             </div>
           </div>
@@ -126,7 +132,7 @@ export const AccountModal: React.FC<AccountModalProps> = ({ displayName, onClose
             onClick={onClose}
             className="w-8 h-8 rounded-lg flex items-center justify-center transition-colors cursor-pointer hover:bg-[var(--raised)]"
             style={{ color: 'var(--ink-muted)' }}
-            aria-label="Close"
+            aria-label={modals.close}
           >
             <X className="w-4 h-4" />
           </button>
@@ -162,19 +168,19 @@ export const AccountModal: React.FC<AccountModalProps> = ({ displayName, onClose
               {account?.twoFactorEnabled ? (
                 <>
                   <ShieldCheck className="w-3.5 h-3.5" />
-                  <span>2FA Active</span>
+                  <span>{loc.active2fa}</span>
                 </>
               ) : (
                 <>
                   <ShieldAlert className="w-3.5 h-3.5" />
-                  <span>2FA Off</span>
+                  <span>{loc.off2fa}</span>
                 </>
               )}
             </span>
           </div>
           {account?.twoFactorEnabled && account.maskedPhone && (
             <div className="text-xs" style={{ color: 'var(--ink-secondary)' }}>
-              Verified phone: <strong>{account.maskedPhone}</strong>
+              {loc.verifiedPhone} <strong>{account.maskedPhone}</strong>
             </div>
           )}
         </div>
@@ -183,10 +189,10 @@ export const AccountModal: React.FC<AccountModalProps> = ({ displayName, onClose
         <form onSubmit={handleEnable2FA} className="space-y-3.5">
           <div>
             <label className="block text-xs font-medium mb-1.5" style={{ color: 'var(--ink-secondary)' }}>
-              Two-Factor Authentication (Phone Number)
+              {loc.twoFaTitle}
             </label>
             <p className="text-[11px] mb-2.5" style={{ color: 'var(--ink-muted)' }}>
-              Select your country on the left first to unlock the phone number field.
+              {loc.twoFaHint}
             </p>
 
             <div className="flex gap-2">
@@ -203,10 +209,10 @@ export const AccountModal: React.FC<AccountModalProps> = ({ displayName, onClose
                   color: 'var(--ink)',
                   border: '1px solid var(--border-hairline)',
                 }}
-                aria-label="Select country"
+                aria-label={loc.selectCountryPlaceholder}
               >
-                <option value="">Select country...</option>
-                {COUNTRIES.map((c) => (
+                <option value="">{loc.selectCountryPlaceholder}</option>
+                {countries.map((c) => (
                   <option key={c.code} value={c.code}>
                     {c.flag} {c.name} ({c.dial})
                   </option>
@@ -224,7 +230,7 @@ export const AccountModal: React.FC<AccountModalProps> = ({ displayName, onClose
                   value={phone}
                   onChange={(e) => setPhone(e.target.value)}
                   disabled={!activeCountry}
-                  placeholder={activeCountry ? `${activeCountry.dial} ...` : 'Select country first'}
+                  placeholder={activeCountry ? `${activeCountry.dial} ...` : loc.selectCountryFirst}
                   className="w-full pl-9 pr-3 py-2.5 rounded-xl text-sm focus:outline-none disabled:opacity-50 disabled:cursor-not-allowed"
                   style={{
                     backgroundColor: 'var(--raised)',
@@ -269,7 +275,7 @@ export const AccountModal: React.FC<AccountModalProps> = ({ displayName, onClose
               disabled={loading || !activeCountry}
               className="btn-primary flex-1 h-10"
             >
-              {loading ? 'Saving...' : account?.twoFactorEnabled ? 'Update 2FA Phone' : 'Enable 2FA'}
+              {loading ? loc.saving : account?.twoFactorEnabled ? loc.updateBtn : loc.enableBtn}
             </button>
 
             {account?.twoFactorEnabled && (
@@ -284,7 +290,7 @@ export const AccountModal: React.FC<AccountModalProps> = ({ displayName, onClose
                   border: '1px solid var(--border-hairline)',
                 }}
               >
-                Disable
+                {loc.disableBtn}
               </button>
             )}
           </div>
@@ -306,7 +312,7 @@ export const AccountModal: React.FC<AccountModalProps> = ({ displayName, onClose
             }}
           >
             <LogOut className="w-3.5 h-3.5" />
-            <span>Sign Out</span>
+            <span>{loc.signOut}</span>
           </button>
         </div>
       </div>

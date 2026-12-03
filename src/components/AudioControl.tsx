@@ -1,8 +1,12 @@
 import { useEffect, useState } from 'react';
 import { Volume2, VolumeX } from 'lucide-react';
 import { audioController } from '../audioController';
+import { useI18n } from '../i18n';
+import { CORE_LOCALES } from '../locales/core';
 
 export default function AudioControl() {
+  const { lang } = useI18n();
+  const a11y = CORE_LOCALES[lang].a11y;
   const [, setTick] = useState(0);
 
   useEffect(() => {
@@ -28,7 +32,7 @@ export default function AudioControl() {
         }}
         className="flex items-center justify-center cursor-pointer"
         style={{ color: !muted ? 'var(--accent)' : 'var(--ink-muted)' }}
-        aria-label={muted ? 'Audio unmute' : 'Audio mute'}
+        aria-label={muted ? a11y.audioUnmuteAria : a11y.audioMuteAria}
       >
         {muted ? <VolumeX size={16} strokeWidth={1.6} /> : <Volume2 size={16} strokeWidth={1.6} />}
       </button>
@@ -43,7 +47,7 @@ export default function AudioControl() {
           onClick={(e) => e.stopPropagation()}
           onChange={(e) => audioController.setVolume(parseFloat(e.target.value))}
           className="hidden sm:block w-14 accent-[var(--accent)] cursor-pointer"
-          aria-label="Volume"
+          aria-label={a11y.volumeAria}
         />
       )}
     </div>

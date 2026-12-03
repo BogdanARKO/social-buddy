@@ -21,7 +21,7 @@ interface PersistedOrbState {
   colorPhase: number;
 }
 
-const ORB_STORAGE_KEY = 'social-buddy-orb-state-v2';
+const ORB_STORAGE_KEY = 'social-buddy-orb-state-v3';
 
 function readPersistedOrb(): PersistedOrbState | null {
   try {
@@ -34,11 +34,13 @@ function readPersistedOrb(): PersistedOrbState | null {
       Number.isFinite(parsed.normX) &&
       Number.isFinite(parsed.normY)
     ) {
+      const vx = typeof parsed.vx === 'number' && Number.isFinite(parsed.vx) ? parsed.vx : 0.42;
+      const vy = typeof parsed.vy === 'number' && Number.isFinite(parsed.vy) ? parsed.vy : 0.28;
       return {
-        normX: Math.max(-0.92, Math.min(0.92, parsed.normX)),
-        normY: Math.max(-0.92, Math.min(0.92, parsed.normY)),
-        vx: typeof parsed.vx === 'number' && Number.isFinite(parsed.vx) ? parsed.vx : 0.22,
-        vy: typeof parsed.vy === 'number' && Number.isFinite(parsed.vy) ? parsed.vy : 0.14,
+        normX: Math.max(-0.88, Math.min(0.88, parsed.normX)),
+        normY: Math.max(-0.88, Math.min(0.88, parsed.normY)),
+        vx: Math.hypot(vx, vy) < 0.08 ? 0.36 : vx,
+        vy: Math.hypot(vx, vy) < 0.08 ? 0.24 : vy,
         rotX: typeof parsed.rotX === 'number' && Number.isFinite(parsed.rotX) ? parsed.rotX : 0.2,
         rotY: typeof parsed.rotY === 'number' && Number.isFinite(parsed.rotY) ? parsed.rotY : 0.4,
         rotZ: typeof parsed.rotZ === 'number' && Number.isFinite(parsed.rotZ) ? parsed.rotZ : 0,
@@ -146,7 +148,7 @@ const AURORA_FRAGMENT_SHADER = `
   }
 `;
 
-// Volumetric-looking internal color-shifting plasma/nebula shader inside the glass sphere
+// Vivid opaque iridescent plasma core inside the transparent refractive glass shell
 const NEBULA_VERTEX_SHADER = `
   varying vec3 vNormal;
   varying vec3 vPos;
@@ -168,7 +170,7 @@ const NEBULA_FRAGMENT_SHADER = `
   varying vec3 vViewDir;
 
   uniform float uPhase;
-  uniform float uMood; // 0 = calm cobalt/teal, 1 = positive emerald/gold, -1 = alert amber/rose
+  uniform float uMood;
   uniform float uIsDark;
 
   float hash3(vec3 p) {
@@ -195,33 +197,39 @@ const NEBULA_FRAGMENT_SHADER = `
   }
 
   void main() {
-    vec3 p = normalize(vPos) * 2.4;
-    float swirl1 = noise3(p + vec3(uPhase * 0.45, -uPhase * 0.3, uPhase * 0.25));
-    float swirl2 = noise3(p * 1.9 - vec3(uPhase * 0.35, uPhase * 0.5, -uPhase * 0.2));
-    float blend = clamp(swirl1 * 0.62 + swirl2 * 0.38, 0.0, 1.0);
+    vec3 dir = normalize(vPos);
+    // Flowing internal plasma ribbons
+    vec3 flow1 = dir * 2.5 + vec3(uPhase * 0.55, -uPhase * 0.35, uPhase * 0.4);
+    vec3 flow2 = dir * 3.8 - vec3(uPhase * 0.42, uPhase * 0.62, -uPhase * 0.3);
+    float s1 = noise3(flow1);
+    float s2 = noise3(flow2);
+    float plasma = clamp(s1 * 0.58 + s2 * 0.42, 0.0, 1.0);
 
-    // Theme palette colors with smooth iridescence
-    vec3 colA = vec3(0.13, 0.33, 0.80); // cobalt blue
-    vec3 colB = vec3(0.05, 0.65, 0.78); // arctic cyan
-    vec3 colC = vec3(0.14, 0.72, 0.56); // aurora teal-emerald
-    vec3 colD = vec3(0.88, 0.55, 0.16); // warm amber glint
+    // Rich harmonious color spectrum cycling smoothly inside the orb
+    vec3 cCobalt = vec3(0.14, 0.38, 0.94);
+    vec3 cCyan   = vec3(0.05, 0.78, 0.88);
+    vec3 cMint   = vec3(0.16, 0.86, 0.62);
+    vec3 cAmber  = vec3(0.96, 0.60, 0.16);
 
-    float shift = fract(blend + uPhase * 0.08);
-    vec3 baseCol = mix(colA, colB, smoothstep(0.0, 0.4, shift));
-    baseCol = mix(baseCol, colC, smoothstep(0.35, 0.7, shift));
-    baseCol = mix(baseCol, colD, smoothstep(0.68, 0.95, shift) * 0.55);
+    float cycle = fract(plasma * 1.15 + uPhase * 0.14 + dot(dir, vec3(0.3, 0.5, 0.2)) * 0.25);
+    vec3 col = mix(cCobalt, cCyan, smoothstep(0.0, 0.33, cycle));
+    col = mix(col, cMint, smoothstep(0.28, 0.65, cycle));
+    col = mix(col, cAmber, smoothstep(0.58, 0.85, cycle) * 0.78);
+    col = mix(col, cCobalt, smoothstep(0.82, 1.0, cycle));
 
     if (uMood > 0.2) {
-      baseCol = mix(baseCol, vec3(0.10, 0.78, 0.54), clamp(uMood, 0.0, 1.0) * 0.55);
+      col = mix(col, vec3(0.12, 0.88, 0.56), clamp(uMood, 0.0, 1.0) * 0.5);
     } else if (uMood < -0.2) {
-      baseCol = mix(baseCol, vec3(0.88, 0.24, 0.32), clamp(-uMood, 0.0, 1.0) * 0.55);
+      col = mix(col, vec3(0.95, 0.25, 0.34), clamp(-uMood, 0.0, 1.0) * 0.55);
     }
 
-    float fresnel = pow(1.0 - max(0.0, dot(vNormal, vViewDir)), 1.8);
-    vec3 glow = baseCol * (0.72 + 0.45 * swirl2) + fresnel * mix(colB, colA, 0.5) * 0.55;
-    float alpha = mix(0.68, 0.84, uIsDark) * (0.6 + 0.4 * (1.0 - fresnel * 0.4));
+    float fresnel = pow(1.0 - max(0.0, dot(vNormal, vViewDir)), 1.6);
+    float coreGlow = 0.85 + 0.55 * s2;
+    vec3 finalCol = col * coreGlow + fresnel * mix(cCyan, cCobalt, 0.45) * 0.65;
+    finalCol *= mix(0.92, 1.08, uIsDark);
 
-    gl_FragColor = vec4(glow, alpha);
+    // Output opaque alpha = 1.0 so it ALWAYS renders crisply inside the transparent glass shell
+    gl_FragColor = vec4(finalCol, 1.0);
   }
 `;
 
@@ -268,7 +276,7 @@ export default function Background3D({ activeSection, darkMode }: Background3DPr
     renderer.setPixelRatio(dpr);
     renderer.setSize(window.innerWidth, window.innerHeight);
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.08;
+    renderer.toneMappingExposure = 1.1;
     renderer.domElement.style.width = '100%';
     renderer.domElement.style.height = '100%';
     renderer.domElement.style.display = 'block';
@@ -314,33 +322,33 @@ export default function Background3D({ activeSection, darkMode }: Background3DPr
     disposables.geometries.push(auroraGeo);
     disposables.materials.push(auroraMat);
 
-    // 2. Scene Lighting
-    const ambientLight = new THREE.AmbientLight(0xffffff, darkModeRef.current ? 0.72 : 1.05);
+    // 2. Scene Lighting for Glass Highlights & Reflections
+    const ambientLight = new THREE.AmbientLight(0xffffff, darkModeRef.current ? 0.85 : 1.15);
     scene.add(ambientLight);
 
-    const keyLight = new THREE.DirectionalLight(0xffffff, darkModeRef.current ? 1.5 : 1.38);
-    keyLight.position.set(5, 6, 6);
+    const keyLight = new THREE.DirectionalLight(0xffffff, 1.85);
+    keyLight.position.set(5, 7, 6);
     scene.add(keyLight);
 
-    const auroraLight = new THREE.DirectionalLight(0x38bdf8, 0.88);
-    auroraLight.position.set(-4, 4, 3);
-    scene.add(auroraLight);
+    const cyanRim = new THREE.DirectionalLight(0x38bdf8, 1.1);
+    cyanRim.position.set(-5, 4, 4);
+    scene.add(cyanRim);
 
-    const warmRimLight = new THREE.DirectionalLight(0xf59e0b, 0.45);
-    warmRimLight.position.set(4, -5, -2);
-    scene.add(warmRimLight);
+    const warmRim = new THREE.DirectionalLight(0xf59e0b, 0.7);
+    warmRim.position.set(4, -5, 2);
+    scene.add(warmRim);
 
-    // 3. Interactive Orb Group (restored from sessionStorage)
+    // 3. Interactive Orb Group (restored seamlessly from sessionStorage)
     const orbGroup = new THREE.Group();
     const initialBounds = getWorldBounds();
-    const ORB_RADIUS = isMobile ? 0.62 : 0.88;
+    const ORB_RADIUS = isMobile ? 0.64 : 0.9;
     const savedState = readPersistedOrb();
 
     const posState = {
       x: savedState ? savedState.normX * initialBounds.halfW : initialBounds.halfW * 0.42,
       y: savedState ? savedState.normY * initialBounds.halfH : 0.14,
-      vx: savedState ? savedState.vx : 0.25,
-      vy: savedState ? savedState.vy : 0.15,
+      vx: savedState ? savedState.vx : 0.42,
+      vy: savedState ? savedState.vy : 0.26,
       colorPhase: savedState ? savedState.colorPhase : 0,
     };
     orbGroup.position.set(posState.x, posState.y, 0);
@@ -349,23 +357,22 @@ export default function Background3D({ activeSection, darkMode }: Background3DPr
     }
     scene.add(orbGroup);
 
-    // Outer refractive crystal glass shell
+    // Crystal clear glossy outer shell (no opaque transmission pass blocking inner layers!)
     const shellMaterial = new THREE.MeshPhysicalMaterial({
-      color: darkModeRef.current ? 0xe0f2fe : 0xf0f7ff,
-      metalness: 0.02,
-      roughness: 0.07,
-      transmission: isMobile ? 0.75 : 0.9,
-      thickness: isMobile ? 0.6 : 1.15,
-      ior: 1.46,
+      color: darkModeRef.current ? 0xdbeafe : 0xeff6ff,
+      metalness: 0.04,
+      roughness: 0.06,
       clearcoat: 1.0,
-      clearcoatRoughness: 0.05,
-      iridescence: 0.42,
-      iridescenceIOR: 1.33,
+      clearcoatRoughness: 0.04,
+      iridescence: 0.72,
+      iridescenceIOR: 1.35,
+      reflectivity: 0.95,
       transparent: true,
-      opacity: 0.9,
+      opacity: 0.30,
+      depthWrite: false,
     });
 
-    // Inner animated color-shifting nebula material
+    // Inner animated color-shifting plasma/nebula core
     const nebulaUniforms = {
       uPhase: { value: posState.colorPhase },
       uMood: { value: 0 },
@@ -375,20 +382,23 @@ export default function Background3D({ activeSection, darkMode }: Background3DPr
       vertexShader: NEBULA_VERTEX_SHADER,
       fragmentShader: NEBULA_FRAGMENT_SHADER,
       uniforms: nebulaUniforms,
-      transparent: true,
-      depthWrite: false,
+      transparent: false,
+      depthWrite: true,
     });
 
     const ringMaterial = new THREE.MeshPhysicalMaterial({
-      color: darkModeRef.current ? 0x6ea3ff : 0x2155cd,
-      emissive: 0x1d4ed8,
-      emissiveIntensity: 0.24,
-      roughness: 0.22,
-      metalness: 0.35,
-      transparent: true,
-      opacity: 0.5,
+      color: 0x38bdf8,
+      emissive: 0x2563eb,
+      emissiveIntensity: 0.45,
+      roughness: 0.18,
+      metalness: 0.45,
+      transparent: false,
     });
-    disposables.materials.push(shellMaterial, nebulaMaterial, ringMaterial);
+
+    const wispMatA = new THREE.MeshBasicMaterial({ color: 0x38bdf8 });
+    const wispMatB = new THREE.MeshBasicMaterial({ color: 0xf59e0b });
+    const wispMatC = new THREE.MeshBasicMaterial({ color: 0x10b981 });
+    disposables.materials.push(shellMaterial, nebulaMaterial, ringMaterial, wispMatA, wispMatB, wispMatC);
 
     interface DeformBuffers {
       geometry: THREE.BufferGeometry;
@@ -400,8 +410,6 @@ export default function Background3D({ activeSection, darkMode }: Background3DPr
 
     let deform: DeformBuffers | null = null;
     let shellMesh: THREE.Mesh | null = null;
-    let nebulaMesh: THREE.Mesh | null = null;
-    let innerRingMesh: THREE.Mesh | null = null;
 
     const bindDeformableShell = (mesh: THREE.Mesh) => {
       const geo = mesh.geometry;
@@ -431,19 +439,32 @@ export default function Background3D({ activeSection, darkMode }: Background3DPr
       };
     };
 
-    // Mobile uses lighter 642-vertex icosphere (subdivisions=3); desktop loads full 2,562-vertex .glb
+    // High-density outer glass mesh + opaque inner flowing nebula & prism core
     const fallbackShellGeo = new THREE.IcosahedronGeometry(ORB_RADIUS, isMobile ? 3 : 4);
-    const nebulaGeo = new THREE.SphereGeometry(ORB_RADIUS * 0.74, isMobile ? 24 : 36, isMobile ? 18 : 28);
-    const coreGeo = new THREE.IcosahedronGeometry(ORB_RADIUS * 0.36, 1);
-    const fallbackRingGeo = new THREE.TorusGeometry(ORB_RADIUS * 0.62, ORB_RADIUS * 0.016, 10, isMobile ? 40 : 64);
-    disposables.geometries.push(fallbackShellGeo, nebulaGeo, coreGeo, fallbackRingGeo);
+    const nebulaGeo = new THREE.SphereGeometry(ORB_RADIUS * 0.62, isMobile ? 24 : 36, isMobile ? 18 : 28);
+    const fallbackRingGeo = new THREE.TorusGeometry(ORB_RADIUS * 0.76, ORB_RADIUS * 0.022, 12, isMobile ? 42 : 64);
+    const wispGeo = new THREE.SphereGeometry(ORB_RADIUS * 0.085, 14, 14);
+    disposables.geometries.push(fallbackShellGeo, nebulaGeo, fallbackRingGeo, wispGeo);
+
+    const nebulaMesh = new THREE.Mesh(nebulaGeo, nebulaMaterial);
+    nebulaMesh.renderOrder = 1;
+
+    const innerRingMesh: THREE.Mesh = new THREE.Mesh(fallbackRingGeo, ringMaterial);
+    innerRingMesh.rotation.set(0.65, 0.35, 0.1);
+    innerRingMesh.renderOrder = 2;
+
+    // 3 orbiting glowing color particles swimming inside the orb
+    const wispA = new THREE.Mesh(wispGeo, wispMatA);
+    const wispB = new THREE.Mesh(wispGeo, wispMatB);
+    const wispC = new THREE.Mesh(wispGeo, wispMatC);
+    wispA.renderOrder = 2;
+    wispB.renderOrder = 2;
+    wispC.renderOrder = 2;
 
     shellMesh = new THREE.Mesh(fallbackShellGeo, shellMaterial);
-    nebulaMesh = new THREE.Mesh(nebulaGeo, nebulaMaterial);
-    const prismCoreMesh: THREE.Mesh = new THREE.Mesh(coreGeo, ringMaterial);
-    innerRingMesh = new THREE.Mesh(fallbackRingGeo, ringMaterial);
-    innerRingMesh.rotation.set(0.65, 0.35, 0.1);
-    orbGroup.add(prismCoreMesh, nebulaMesh, innerRingMesh, shellMesh);
+    shellMesh.renderOrder = 3;
+
+    orbGroup.add(nebulaMesh, innerRingMesh, wispA, wispB, wispC, shellMesh);
     bindDeformableShell(shellMesh);
 
     let disposed = false;
@@ -454,7 +475,6 @@ export default function Background3D({ activeSection, darkMode }: Background3DPr
         (gltf) => {
           if (disposed) return;
           const glbShell = gltf.scene.getObjectByName('OrbOuterShell') as THREE.Mesh | undefined;
-          const glbCore = gltf.scene.getObjectByName('OrbInnerCore') as THREE.Mesh | undefined;
           const glbRing = gltf.scene.getObjectByName('OrbInnerRing') as THREE.Mesh | undefined;
 
           if (glbShell?.geometry && shellMesh) {
@@ -464,22 +484,16 @@ export default function Background3D({ activeSection, darkMode }: Background3DPr
             shellMesh.geometry = g;
             bindDeformableShell(shellMesh);
           }
-          if (glbCore?.geometry) {
-            const g = glbCore.geometry.clone();
-            g.scale(ORB_RADIUS * 0.85, ORB_RADIUS * 0.85, ORB_RADIUS * 0.85);
-            disposables.geometries.push(g);
-            prismCoreMesh.geometry = g;
-          }
           if (glbRing?.geometry && innerRingMesh) {
             const g = glbRing.geometry.clone();
-            g.scale(ORB_RADIUS * 0.94, ORB_RADIUS * 0.94, ORB_RADIUS * 0.94);
+            g.scale(ORB_RADIUS * 1.12, ORB_RADIUS * 1.12, ORB_RADIUS * 1.12);
             disposables.geometries.push(g);
             innerRingMesh.geometry = g;
           }
         },
         undefined,
         () => {
-          // Keep procedural fallback if GLB load fails
+          // Keep procedural mesh if GLB fails
         },
       );
     }
@@ -487,10 +501,8 @@ export default function Background3D({ activeSection, darkMode }: Background3DPr
     themeUpdaterRef.current = (isDark: boolean) => {
       auroraUniforms.uIsDark.value = isDark ? 1.0 : 0.0;
       nebulaUniforms.uIsDark.value = isDark ? 1.0 : 0.0;
-      ambientLight.intensity = isDark ? 0.72 : 1.05;
-      keyLight.intensity = isDark ? 1.5 : 1.38;
-      shellMaterial.color.setHex(isDark ? 0xe0f2fe : 0xf0f7ff);
-      ringMaterial.color.setHex(isDark ? 0x6ea3ff : 0x2155cd);
+      ambientLight.intensity = isDark ? 0.85 : 1.15;
+      shellMaterial.color.setHex(isDark ? 0xdbeafe : 0xeff6ff);
     };
 
     const onMoodEvent = (e: Event) => {
@@ -528,7 +540,7 @@ export default function Background3D({ activeSection, darkMode }: Background3DPr
       auroraUniforms.uPointer.value.set(nx, ny);
 
       const { halfW, halfH } = getWorldBounds();
-      const margin = ORB_RADIUS * 1.15;
+      const margin = ORB_RADIUS * 1.12;
       targetWorld.set(
         THREE.MathUtils.clamp(nx * halfW, -halfW + margin, halfW - margin),
         THREE.MathUtils.clamp(ny * halfH, -halfH + margin, halfH - margin),
@@ -542,7 +554,6 @@ export default function Background3D({ activeSection, darkMode }: Background3DPr
     };
 
     const onPointerLeave = () => {
-      // Do NOT zero velocity: release pointer so the orb coasts smoothly on accumulated inertia!
       pointerActive = false;
       pointerNdc.set(99, 99);
     };
@@ -560,7 +571,6 @@ export default function Background3D({ activeSection, darkMode }: Background3DPr
     };
 
     const onTouchEnd = () => {
-      // Coast smoothly on inertia after finger lift
       pointerActive = false;
       pointerNdc.set(99, 99);
     };
@@ -606,80 +616,92 @@ export default function Background3D({ activeSection, darkMode }: Background3DPr
       const dt = Math.min(0.035, Math.max(0.001, (now - lastTime) / 1000));
       lastTime = now;
 
-      if (!prefersReduced) {
-        elapsed += dt;
-        auroraUniforms.uTime.value = elapsed;
-        posState.colorPhase += dt * 0.75;
-        nebulaUniforms.uPhase.value = posState.colorPhase;
-      }
+      const motionScale = prefersReduced ? 0.25 : 1.0;
+      elapsed += dt * motionScale;
+      auroraUniforms.uTime.value = elapsed;
+
+      // Always keep inner color nebula flowing so color never freezes dead
+      posState.colorPhase += dt * (prefersReduced ? 0.35 : 0.95);
+      nebulaUniforms.uPhase.value = posState.colorPhase;
 
       const targetMoodVal = moodVibeRef.current === 'good' ? 1 : moodVibeRef.current === 'bad' ? -1 : 0;
       nebulaUniforms.uMood.value += (targetMoodVal - nebulaUniforms.uMood.value) * (1 - Math.exp(-3.5 * dt));
 
       sectionPulseRef.current = Math.max(0, sectionPulseRef.current - dt * 2.2);
 
-      // 1. Flight Physics: follow cursor when actively moving; PURE inertia coast + edge bounce when lost!
+      // 1. Orb Flight Physics: track cursor smoothly while active; glide by pure inertia when lost/idle
       const { halfW, halfH } = getWorldBounds();
-      const boundX = Math.max(0.2, halfW - ORB_RADIUS * 1.15);
-      const boundY = Math.max(0.2, halfH - ORB_RADIUS * 1.15);
-      const pointerRecentlyMoved = pointerActive && now - lastPointerMoveAt < 850;
+      const boundX = Math.max(0.25, halfW - ORB_RADIUS * 1.12);
+      const boundY = Math.max(0.25, halfH - ORB_RADIUS * 1.12);
+      const pointerTracking = pointerActive && now - lastPointerMoveAt < 1800;
 
-      if (pointerRecentlyMoved && !prefersReduced) {
-        const followStiffness = 7.8;
-        const followDamping = 4.4;
+      if (pointerTracking) {
+        const followStiffness = prefersReduced ? 4.5 : 8.2;
+        const followDamping = 4.2;
         const ax = (targetWorld.x - posState.x) * followStiffness - posState.vx * followDamping;
         const ay = (targetWorld.y - posState.y) * followStiffness - posState.vy * followDamping;
         posState.vx += ax * dt;
         posState.vy += ay * dt;
       } else {
-        // Pure inertial coasting after pointer leaves / stops, decaying smoothly to gentle free drift
-        const drag = Math.exp(-0.55 * dt);
+        // Pure inertial coasting after pointer leaves window / stops / touch ends
+        const drag = Math.exp(-0.35 * dt);
         posState.vx *= drag;
         posState.vy *= drag;
 
-        if (!prefersReduced) {
-          const speed = Math.hypot(posState.vx, posState.vy);
-          if (speed < 0.22) {
-            posState.vx += Math.cos(elapsed * 0.37) * 0.14 * dt;
-            posState.vy += Math.sin(elapsed * 0.29) * 0.12 * dt;
-          }
+        // Guarantee living drift floor so the orb never freezes static on screen
+        const speed = Math.hypot(posState.vx, posState.vy);
+        const minDrift = prefersReduced ? 0.14 : 0.42;
+        if (speed < minDrift) {
+          const angle = elapsed * 0.45 + Math.atan2(posState.vy || 0.2, posState.vx || 0.3);
+          posState.vx += Math.cos(angle) * 0.28 * dt;
+          posState.vy += Math.sin(angle * 0.8) * 0.24 * dt;
         }
       }
 
       posState.x += posState.vx * dt;
       posState.y += posState.vy * dt;
 
-      // Soft elastic bounce off viewport edges
       if (posState.x > boundX) {
         posState.x = boundX;
-        posState.vx = -Math.abs(posState.vx) * 0.72;
+        posState.vx = -Math.abs(posState.vx) * 0.8;
       } else if (posState.x < -boundX) {
         posState.x = -boundX;
-        posState.vx = Math.abs(posState.vx) * 0.72;
+        posState.vx = Math.abs(posState.vx) * 0.8;
       }
       if (posState.y > boundY) {
         posState.y = boundY;
-        posState.vy = -Math.abs(posState.vy) * 0.72;
+        posState.vy = -Math.abs(posState.vy) * 0.8;
       } else if (posState.y < -boundY) {
         posState.y = -boundY;
-        posState.vy = Math.abs(posState.vy) * 0.72;
+        posState.vy = Math.abs(posState.vy) * 0.8;
       }
 
       orbGroup.position.set(posState.x, posState.y, 0);
 
-      if (!prefersReduced) {
-        orbGroup.rotation.y += dt * (0.24 + sectionPulseRef.current * 0.7) + posState.vx * dt * 0.22;
-        orbGroup.rotation.x += dt * 0.1 - posState.vy * dt * 0.22;
-        prismCoreMesh.rotation.y -= dt * 0.42;
-        prismCoreMesh.rotation.x += dt * 0.24;
-        if (innerRingMesh) {
-          innerRingMesh.rotation.z += dt * 0.36;
-        }
-      }
+      orbGroup.rotation.y += dt * (0.3 * motionScale + sectionPulseRef.current * 0.6) + posState.vx * dt * 0.22;
+      orbGroup.rotation.x += dt * 0.14 * motionScale - posState.vy * dt * 0.22;
+
+      innerRingMesh.rotation.z += dt * 0.48 * motionScale;
+      innerRingMesh.rotation.x += dt * 0.22 * motionScale;
+
+      // Swim glowing color particles inside the sphere
+      const tWisp = posState.colorPhase * 1.4;
+      const orbitR = ORB_RADIUS * 0.46;
+      wispA.position.set(Math.cos(tWisp) * orbitR, Math.sin(tWisp * 1.3) * orbitR * 0.65, Math.sin(tWisp) * orbitR);
+      wispB.position.set(
+        Math.sin(tWisp * 0.85 + 2.1) * orbitR * 0.85,
+        Math.cos(tWisp * 1.1 + 1.0) * orbitR,
+        Math.cos(tWisp * 0.85 + 2.1) * orbitR * 0.6,
+      );
+      wispC.position.set(
+        Math.cos(tWisp * 1.15 + 4.2) * orbitR * 0.7,
+        Math.sin(tWisp * 0.9 + 3.1) * orbitR * 0.9,
+        Math.sin(tWisp * 1.15 + 4.2) * orbitR,
+      );
 
       // 2. Raycast Dent Physics & Spring Recovery
       let hasHit = false;
-      const pointerStillMoving = pointerActive && now - lastPointerMoveAt < 260;
+      const pointerStillMoving = pointerActive && now - lastPointerMoveAt < 280;
 
       if (shellMesh && deform && pointerStillMoving) {
         raycaster.setFromCamera(pointerNdc, camera);
@@ -694,9 +716,9 @@ export default function Background3D({ activeSection, darkMode }: Background3DPr
       if (deform) {
         const { geometry, restPos, restNorm, disp, vel } = deform;
         const posAttr = geometry.attributes.position as THREE.BufferAttribute;
-        const dentRadius = ORB_RADIUS * 0.62;
-        const dentDepth = ORB_RADIUS * 0.26;
-        const springK = 115.0;
+        const dentRadius = ORB_RADIUS * 0.64;
+        const dentDepth = ORB_RADIUS * 0.28;
+        const springK = 120.0;
         const springDamp = 10.5;
         let anyActive = false;
 

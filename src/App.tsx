@@ -9,7 +9,9 @@ import Overview from './pages/Overview';
 import { NavSection, AppState } from './types';
 import { loadState, saveState, fetchServerState, getFreshState } from './storage';
 import { getAuthUser, getAuthDisplayName, fetchCurrentUser, serverLogout } from './auth';
+import { useI18n } from './i18n';
 import { I18nProvider } from './components/I18nProvider';
+import { CORE_LOCALES } from './locales/core';
 import { animatePageEntrance } from './utils/motion';
 import './index.css';
 
@@ -25,8 +27,9 @@ const Background3D = lazy(() => import('./components/Background3D'));
 const DARK_MODE_KEY = 'social-buddy-dark-mode';
 
 function PageFallback() {
+  const { lang } = useI18n();
   return (
-    <div className="space-y-4" aria-busy="true" aria-label="Inhalt wird geladen">
+    <div className="space-y-4" aria-busy="true" aria-label={CORE_LOCALES[lang].assistant.thinkingAria}>
       <div className="skeleton h-8 w-56" />
       <div className="skeleton h-4 w-80 max-w-full" />
       <div className="grid grid-cols-1 md:grid-cols-12 gap-4 pt-2">

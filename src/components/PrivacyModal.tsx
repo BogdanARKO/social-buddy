@@ -1,12 +1,17 @@
 import React, { useEffect, useRef } from 'react';
 import { X, Shield } from 'lucide-react';
 import { animateModalEntrance } from '../utils/motion';
+import { useI18n } from '../i18n';
+import { CORE_LOCALES } from '../locales/core';
 
 interface PrivacyModalProps {
   onClose: () => void;
 }
 
 export const PrivacyModal: React.FC<PrivacyModalProps> = ({ onClose }) => {
+  const { lang } = useI18n();
+  const loc = CORE_LOCALES[lang].modals;
+  const p = loc.privacy;
   const panelRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -33,10 +38,10 @@ export const PrivacyModal: React.FC<PrivacyModalProps> = ({ onClose }) => {
             </div>
             <div>
               <h2 id="privacy-modal-title" className="text-base font-semibold" style={{ color: 'var(--ink)' }}>
-                Datenschutz & Datenverarbeitung
+                {p.title}
               </h2>
               <p className="text-xs mt-0.5" style={{ color: 'var(--ink-secondary)' }}>
-                Transparenz zu Kontodaten, Cookies und lokalen Einträgen
+                {p.subtitle}
               </p>
             </div>
           </div>
@@ -45,60 +50,26 @@ export const PrivacyModal: React.FC<PrivacyModalProps> = ({ onClose }) => {
             onClick={onClose}
             className="w-8 h-8 rounded-lg flex items-center justify-center cursor-pointer"
             style={{ color: 'var(--ink-muted)' }}
-            aria-label="Schließen"
+            aria-label={loc.close}
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
         <div className="space-y-4 text-xs sm:text-sm leading-relaxed" style={{ color: 'var(--ink-secondary)' }}>
-          <section className="space-y-1">
-            <h3 className="text-sm font-semibold" style={{ color: 'var(--ink)' }}>
-              1. Konto und Sitzungs-Cookies
-            </h3>
-            <p>
-              Bei der Registrierung speichert Social Buddy deine E-Mail-Adresse, einen gesalzenen
-              PBKDF2-Passworthash, deinen gewählten Anzeigenamen sowie optional eine Telefonnummer für
-              die Zwei-Faktor-Anmeldung. Die Sitzung wird über ein signiertes HttpOnly-Cookie verwaltet.
-            </p>
-          </section>
-
-          <section className="space-y-1">
-            <h3 className="text-sm font-semibold" style={{ color: 'var(--ink)' }}>
-              2. Tagebuch- und Fortschrittsdaten
-            </h3>
-            <p>
-              Solange du abgemeldet bist, werden keine persönlichen Einträge dauerhaft abgelegt. Im
-              angemeldeten Zustand werden deine Tagesberichte, Ziele, Selbstcheck-Ergebnisse und
-              Lernfortschritte getrennt pro Konto im Browser sowie über den Endpunkt /api/state gespeichert.
-            </p>
-          </section>
-
-          <section className="space-y-1">
-            <h3 className="text-sm font-semibold" style={{ color: 'var(--ink)' }}>
-              3. KI-Assistent und Übersetzer
-            </h3>
-            <p>
-              Nachrichten im KI-Assistenten werden nur auf deine Anfrage hin an /api/chat gesendet.
-              Deine 7-Tage-Statistik wird dabei nur einbezogen, wenn du den Kontext-Schalter aktivierst.
-              Es werden keine Werbe-Tracker oder Drittanbieter-Analyse-Cookies eingesetzt.
-            </p>
-          </section>
-
-          <section className="space-y-1">
-            <h3 className="text-sm font-semibold" style={{ color: 'var(--ink)' }}>
-              4. Kontrolle und Löschung
-            </h3>
-            <p>
-              Du kannst jederzeit einzelne Tagesberichte löschen, die Zwei-Faktor-Authentifizierung in
-              den Kontoeinstellungen deaktivieren oder dich vollständig abmelden.
-            </p>
-          </section>
+          {p.sections.map((sec, idx) => (
+            <section key={idx} className="space-y-1">
+              <h3 className="text-sm font-semibold" style={{ color: 'var(--ink)' }}>
+                {sec.title}
+              </h3>
+              <p>{sec.body}</p>
+            </section>
+          ))}
         </div>
 
         <div className="mt-5 pt-4 border-t flex justify-end" style={{ borderColor: 'var(--border-hairline)' }}>
           <button type="button" onClick={onClose} className="btn-primary">
-            Verstanden
+            {p.understood}
           </button>
         </div>
       </div>

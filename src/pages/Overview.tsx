@@ -16,6 +16,7 @@ import {
 import DayEntryForm, { DayEntryFormData } from '../components/DayEntryForm';
 import { AppState, DayEntry } from '../types';
 import { useI18n } from '../i18n';
+import { CORE_LOCALES } from '../locales/core';
 import {
   addEntry,
   saveState,
@@ -23,7 +24,6 @@ import {
   getLast7Days,
   getScreenTimeDecimal,
   getScreenTimeTotalMinutes,
-  getWeekday,
   getAvgWellbeing,
   getAvgScreenTime,
   formatHoursMinutes,
@@ -38,28 +38,6 @@ interface OverviewProps {
   setState: (s: AppState) => void;
   onNavigate: (section: 'progress' | 'selfcheck' | 'learn' | 'help') => void;
 }
-
-const DAILY_CHALLENGES = [
-  'Leg dein Smartphone beim Mittag- und Abendessen bewusst in einen anderen Raum.',
-  'Mach eine 5-minütige Bildschirmpause und lass den Blick aus dem Fenster schweifen.',
-  'Schreib drei Dinge auf, für die du heute dankbar bist – ganz ohne Tastatur.',
-  'Schick einem guten Freund eine persönliche Nachricht, statt nur Stories zu swipen.',
-  'Leg dein Smartphone heute Abend mindestens 45 Minuten vor dem Einschlafen zur Seite.',
-  'Deaktiviere für heute alle Social-Media-Push-Mitteilungen und prüfe Apps gezielt.',
-  'Lies 15 Minuten in einem Buch oder einer Zeitschrift ohne Bildschirm.',
-  'Mach einen 10-Minuten-Spaziergang an der frischen Luft ohne Kopfhörer.',
-  'Beobachte nach 15 Minuten Social Media kurz, ob es dir Energie gibt oder nimmt.',
-  'Starte den Morgen mit einem Glas Wasser und Dehnen, bevor du die erste App öffnest.',
-];
-
-function getDailyChallenge(todayStr: string): string {
-  const todayDate = new Date(todayStr + 'T00:00:00');
-  const startOfYear = new Date(todayDate.getFullYear(), 0, 0);
-  const dayOfYear = Math.floor((todayDate.getTime() - startOfYear.getTime()) / 86400000);
-  return DAILY_CHALLENGES[dayOfYear % DAILY_CHALLENGES.length];
-}
-
-const WELLBEING_LABELS = ['', 'Sehr belastet', 'Eher mäßig', 'Ausgeglichen', 'Gut gelaunt', 'Ausgezeichnet'];
 
 const ACHIEVEMENT_ICONS: Record<string, React.ComponentType<{ size?: number; strokeWidth?: number }>> = {
   'first-entry': Sprout,
@@ -79,6 +57,11 @@ function WeekOverviewChart({
   todayStr: string;
   goalMinutes: number;
 }) {
+  const { lang } = useI18n();
+  const goalLabel = CORE_LOCALES[lang].progress.legendGoal;
+  const formLoc = CORE_LOCALES[lang].form;
+  const dateLocale = lang === 'de' ? 'de-DE' : lang === 'ru' ? 'ru-RU' : lang === 'uk' ? 'uk-UA' : lang === 'ar' ? 'ar-EG' : 'tr-TR';
+
   const days = useMemo(() => {
     const base = new Date(todayStr + 'T00:00:00');
     return Array.from({ length: 7 }, (_, i) => {
@@ -87,9 +70,10 @@ function WeekOverviewChart({
       const dateStr = toLocalDateString(d);
       const entry = entries.find((e) => e.date === dateStr);
       const isToday = i === 6;
-      return { dateStr, entry, isToday, weekday: getWeekday(dateStr) };
+      const weekday = d.toLocaleDateString(dateLocale, { weekday: 'short' });
+      return { dateStr, entry, isToday, weekday };
     });
-  }, [entries, todayStr]);
+  }, [entries, todayStr, dateLocale]);
 
   const goalHours = goalMinutes / 60;
   const maxHours = Math.max(4.5, goalHours + 0.5, ...days.map((d) => (d.entry ? getScreenTimeDecimal(d.entry) : 0)));
@@ -110,7 +94,7 @@ function WeekOverviewChart({
             className="text-[11px] font-medium -mt-4 px-1.5 rounded tabular-nums"
             style={{ color: 'var(--ink-muted)', backgroundColor: 'var(--surface)' }}
           >
-            Ziel {formatHoursMinutes(goalHours)}
+            {goalLabel} {formatHoursMinutes(goalHours)}
           </span>
         </div>
 
@@ -126,7 +110,7 @@ function WeekOverviewChart({
                   className="opacity-0 group-hover:opacity-100 transition-opacity duration-150 absolute -top-8 border px-2 py-0.5 rounded-md pointer-events-none text-[11px] font-medium whitespace-nowrap z-10 tabular-nums"
                   style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border-strong)', color: 'var(--ink)' }}
                 >
-                  {entry.screenTimeHours}h {String(entry.screenTimeMinutes).padStart(2, '0')}m
+                  {entry.screenTimeHours}{formLoc.hoursSuffix} {String(entry.screenTimeMinutes).padStart(2, '0')}{formLoc.minutesSuffix}
                 </div>
               )}
 
@@ -168,7 +152,9 @@ function WeekOverviewChart({
 }
 
 export default function Overview({ state, setState, onNavigate }: OverviewProps) {
-  const { t } = useI18n();
+  const { lang, t } = useI18n();
+  const loc = CORE_LOCALES[lang].overview;
+  const formLoc = CORE_LOCALES[lang].form;
   const [showForm, setShowForm] = useState(false);
   const [saved, setSaved] = useState(false);
 
@@ -177,7 +163,8 @@ export default function Overview({ state, setState, onNavigate }: OverviewProps)
   const last7 = getLast7Days(state.entries);
   const avgWellbeing = getAvgWellbeing(last7);
   const avgScreen = getAvgScreenTime(last7);
-  const challenge = getDailyChallenge(todayStr);
+  const dayOfYear = Math.floor((new Date(todayStr).getTime() - new Date(new Date(todayStr).getFullYear(), 0, 0).getTime()) / 86400000);
+  const challenge = loc.dailyChallenges[dayOfYear % loc.dailyChallenges.length];
   const challengeDone = state.dailyChallengeCompleted === todayStr;
 
   const goalMinutes = state.dailyGoalMinutes ?? DEFAULT_DAILY_GOAL_MINUTES;
@@ -255,7 +242,7 @@ export default function Overview({ state, setState, onNavigate }: OverviewProps)
           {todayEntry ? (
             <>
               <div className="stat-number">
-                {todayEntry.screenTimeHours}h {String(todayEntry.screenTimeMinutes).padStart(2, '0')}m
+                {todayEntry.screenTimeHours}{formLoc.hoursSuffix} {String(todayEntry.screenTimeMinutes).padStart(2, '0')}{formLoc.minutesSuffix}
               </div>
               <div className="text-xs mt-2 flex items-center gap-1.5" style={{ color: 'var(--ink-secondary)' }}>
                 <span
@@ -264,8 +251,8 @@ export default function Overview({ state, setState, onNavigate }: OverviewProps)
                 />
                 <span>
                   {withinGoal
-                    ? `Im Ziel (≤ ${formatHoursMinutes(goalMinutes / 60)})`
-                    : `Über Ziel (${formatHoursMinutes(goalMinutes / 60)})`}
+                    ? `${loc.inGoal} (≤ ${formatHoursMinutes(goalMinutes / 60)})`
+                    : `${loc.overGoal} (${formatHoursMinutes(goalMinutes / 60)})`}
                 </span>
               </div>
             </>
@@ -294,7 +281,7 @@ export default function Overview({ state, setState, onNavigate }: OverviewProps)
                 <span className="text-base font-normal" style={{ color: 'var(--ink-muted)' }}> / 5</span>
               </div>
               <div className="text-xs mt-2" style={{ color: 'var(--ink-secondary)' }}>
-                {WELLBEING_LABELS[Math.min(5, Math.max(1, Math.round(todayEntry.wellbeing)))]}
+                {loc.wellbeingLabels[Math.min(5, Math.max(1, Math.round(todayEntry.wellbeing)))]}
               </div>
             </>
           ) : (
@@ -311,7 +298,7 @@ export default function Overview({ state, setState, onNavigate }: OverviewProps)
           <div className="stat-label mb-2">{t('overview.daysTracked')}</div>
           <div className="stat-number">{state.entries.length}</div>
           <div className="text-xs mt-2 tabular-nums" style={{ color: 'var(--ink-secondary)' }}>
-            {logStreak} Tage in Folge
+            {logStreak} {loc.daysInRow}
           </div>
         </div>
 
@@ -319,7 +306,7 @@ export default function Overview({ state, setState, onNavigate }: OverviewProps)
           <div className="stat-label mb-2">{t('overview.avg7')}</div>
           <div className="stat-number">{avgScreen ? formatHoursMinutes(avgScreen) : '–'}</div>
           <div className="text-xs mt-2 tabular-nums" style={{ color: 'var(--ink-secondary)' }}>
-            Wohlbefinden {avgWellbeing ? `${avgWellbeing.toFixed(1)}/5` : '–'}
+            {loc.wellbeingAvg} {avgWellbeing ? `${avgWellbeing.toFixed(1)}/5` : '–'}
           </div>
         </div>
       </div>
@@ -377,18 +364,18 @@ export default function Overview({ state, setState, onNavigate }: OverviewProps)
               {t('overview.streaksTitle')}
             </h3>
             <p className="text-xs mt-0.5 tabular-nums" style={{ color: 'var(--ink-secondary)' }}>
-              {unlockedCount} von {achievements.length} freigeschaltet
+              {unlockedCount} {loc.unlockedOf} {achievements.length}
             </p>
           </div>
 
           <div className="flex items-center gap-3 text-xs tabular-nums" style={{ color: 'var(--ink-secondary)' }}>
             <span className="inline-flex items-center gap-1.5">
               <span className="w-1.5 h-1.5 rounded-full" style={{ backgroundColor: '#b8621b' }} />
-              {logStreak} Tage Serie
+              {logStreak} {loc.series}
             </span>
             <span className="inline-flex items-center gap-1.5">
               <span className="w-1.5 h-1.5 rounded-full" style={{ backgroundColor: 'var(--accent)' }} />
-              {goalStreak} Tage im Ziel
+              {goalStreak} {loc.goalDays}
             </span>
           </div>
         </div>
@@ -414,10 +401,10 @@ export default function Overview({ state, setState, onNavigate }: OverviewProps)
                 </span>
                 <div className="min-w-0">
                   <div className="text-xs font-medium truncate" style={{ color: 'var(--ink)' }}>
-                    {ach.title}
+                    {loc.achievements[ach.id]?.title ?? ach.title}
                   </div>
                   <div className="text-xs mt-0.5 leading-snug" style={{ color: 'var(--ink-muted)' }}>
-                    {ach.description}
+                    {loc.achievements[ach.id]?.description ?? ach.description}
                   </div>
                 </div>
               </div>

@@ -3,6 +3,7 @@ import { Eye, Play, RotateCcw, Check, Pause } from 'lucide-react';
 import { AppState } from '../types';
 import { saveState } from '../storage';
 import { useI18n } from '../i18n';
+import { CORE_LOCALES } from '../locales/core';
 
 interface EyeCareProps {
   state: AppState;
@@ -10,39 +11,6 @@ interface EyeCareProps {
 }
 
 type EyeGameId = 'infinity' | 'corners' | 'blink';
-
-const GAMES: Array<{
-  id: EyeGameId;
-  title: string;
-  tabLabel: string;
-  description: string;
-  hitLabel: string;
-}> = [
-  {
-    id: 'infinity',
-    title: 'Sanfte Augen-Verfolgung',
-    tabLabel: 'Achter-Bahn',
-    description:
-      'Folge dem Punkt ruhig mit den Augen auf der Achter-Bahn. Drücke Leertaste oder klicke, wenn er durch die Mitte gleitet.',
-    hitLabel: '+10 Fokus',
-  },
-  {
-    id: 'corners',
-    title: 'Blick-Ecken (Weitwinkel)',
-    tabLabel: 'Blick-Ecken',
-    description:
-      'Der Punkt wandert nacheinander in alle vier Ecken und lockert starren Bildschirmblick. Klicke oder drücke Leertaste, wenn er im Zielring ankommt.',
-    hitLabel: '+10 Weitblick',
-  },
-  {
-    id: 'blink',
-    title: 'Blinzel-Rhythmus',
-    tabLabel: 'Blinzel-Takt',
-    description:
-      'Der Kreis atmet ruhig ein und aus. Wenn er seine volle Größe im grünen Ring erreicht, blinzle bewusst und drücke Leertaste oder klicke.',
-    hitLabel: '+10 Blinzeln',
-  },
-];
 
 const CORNER_WAYPOINTS = [
   { x: 0.16, y: 0.22 },
@@ -79,7 +47,9 @@ function playSoftChime() {
 }
 
 export default function EyeCare({ state, setState }: EyeCareProps) {
-  const { t } = useI18n();
+  const { lang, t } = useI18n();
+  const loc = CORE_LOCALES[lang].eyecare;
+  const games = loc.games;
   const [activeGame, setActiveGame] = useState<EyeGameId>('infinity');
   const [running, setRunning] = useState(false);
   const [timeLeft, setTimeLeft] = useState(30);
@@ -92,7 +62,7 @@ export default function EyeCare({ state, setState }: EyeCareProps) {
   const animRef = useRef<number | null>(null);
   const startTimeRef = useRef<number>(0);
 
-  const currentGame = GAMES.find((g) => g.id === activeGame) ?? GAMES[0];
+  const currentGame = games.find((g) => g.id === activeGame) ?? games[0];
   const completedCount = state.eyeBreaksCompleted ?? 0;
 
   const incrementCompleted = useCallback(() => {
@@ -356,7 +326,7 @@ export default function EyeCare({ state, setState }: EyeCareProps) {
 
         <div className="tag tabular-nums self-start sm:self-auto">
           <Eye size={14} strokeWidth={1.5} />
-          <span>{completedCount} Augenpausen absolviert</span>
+          <span>{completedCount} {loc.completedSuffix}</span>
         </div>
       </div>
 
@@ -365,7 +335,7 @@ export default function EyeCare({ state, setState }: EyeCareProps) {
         className="inline-flex flex-wrap rounded-lg p-1 border gap-1"
         style={{ backgroundColor: 'var(--raised)', borderColor: 'var(--border-hairline)' }}
       >
-        {GAMES.map((g) => {
+        {games.map((g) => {
           const isActive = activeGame === g.id;
           return (
             <button
@@ -398,10 +368,10 @@ export default function EyeCare({ state, setState }: EyeCareProps) {
 
           <div className="flex items-center gap-4 text-sm font-medium tabular-nums">
             <span style={{ color: 'var(--ink-secondary)' }}>
-              Zeit: <strong style={{ color: 'var(--ink)' }}>{timeLeft}s</strong>
+              {loc.timeLabel} <strong style={{ color: 'var(--ink)' }}>{timeLeft}s</strong>
             </span>
             <span style={{ color: 'var(--ink-secondary)' }}>
-              Punkte: <strong style={{ color: 'var(--accent)' }}>{score}</strong>
+              {loc.pointsLabel} <strong style={{ color: 'var(--accent)' }}>{score}</strong>
             </span>
           </div>
         </div>
@@ -422,7 +392,7 @@ export default function EyeCare({ state, setState }: EyeCareProps) {
                 color: hitFeedback === 'hit' ? 'var(--accent)' : 'var(--warn)',
               }}
             >
-              {hitFeedback === 'hit' ? currentGame.hitLabel : 'Fast'}
+              {hitFeedback === 'hit' ? currentGame.hitLabel : loc.almostLabel}
             </div>
           )}
         </div>
@@ -437,7 +407,7 @@ export default function EyeCare({ state, setState }: EyeCareProps) {
             }}
           >
             <Check size={15} strokeWidth={1.75} />
-            <span>30 Sekunden Augen-Entspannung abgeschlossen ({score} Punkte).</span>
+            <span>{loc.doneMessage} ({score} {loc.pointsWord}).</span>
           </div>
         )}
 
@@ -456,11 +426,11 @@ export default function EyeCare({ state, setState }: EyeCareProps) {
             }}
           >
             {running ? <Pause size={15} strokeWidth={1.5} /> : <Play size={15} strokeWidth={1.5} />}
-            <span>{running ? 'Pausieren' : done ? 'Nochmal spielen' : 'Übung starten'}</span>
+            <span>{running ? loc.pauseBtn : done ? loc.playAgain : loc.startBtn}</span>
           </button>
 
           <button type="button" className="btn-secondary" onClick={resetGame}>
-            <RotateCcw size={14} strokeWidth={1.5} /> Zurücksetzen
+            <RotateCcw size={14} strokeWidth={1.5} /> {loc.resetBtn}
           </button>
         </div>
       </div>

@@ -21,6 +21,8 @@ import {
   loginStart,
   verifyLogin2FA,
 } from '../auth';
+import { useI18n } from '../i18n';
+import { CORE_LOCALES } from '../locales/core';
 
 interface AuthModalProps {
   onClose: () => void;
@@ -37,6 +39,15 @@ type ModalStep =
   | 'login-2fa';
 
 export const AuthModal: React.FC<AuthModalProps> = ({ onClose, onSuccess, onOpenPrivacy }) => {
+  const { lang } = useI18n();
+  const modals = CORE_LOCALES[lang].modals;
+  const loc = modals.auth;
+  const serverErrFallback = CORE_LOCALES[lang].assistant.serverError;
+  const mapAuthError = (err?: string) => {
+    if (!err || err === 'Server unreachable. Please try again.') return serverErrFallback;
+    return err;
+  };
+
   const panelRef = useRef<HTMLDivElement>(null);
   const [step, setStep] = useState<ModalStep>('choose');
 
@@ -85,7 +96,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ onClose, onSuccess, onOpen
     const res = await registerStart(email, password);
     setLoading(false);
     if (!res.ok) {
-      setError(res.error || 'Could not start registration');
+      setError(mapAuthError(res.error));
       return;
     }
     setCode('');
@@ -101,7 +112,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ onClose, onSuccess, onOpen
     const res = await verifyRegistrationEmail(email, code);
     setLoading(false);
     if (!res.ok || !res.user) {
-      setError(res.error || 'Invalid code');
+      setError(mapAuthError(res.error));
       return;
     }
     setRegisteredUsername(res.user.username);
@@ -116,7 +127,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ onClose, onSuccess, onOpen
     const res = await saveUserNickname(nickname);
     setLoading(false);
     if (!res.ok || !res.user) {
-      setError(res.error || 'Could not save nickname');
+      setError(mapAuthError(res.error));
       return;
     }
     onSuccess(res.user.username || registeredUsername, res.user.displayName);
@@ -129,7 +140,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ onClose, onSuccess, onOpen
     const res = await loginStart(email, password);
     setLoading(false);
     if (!res.ok) {
-      setError(res.error || 'Sign in failed');
+      setError(mapAuthError(res.error));
       return;
     }
     if (!res.requires2FA && res.user) {
@@ -151,24 +162,24 @@ export const AuthModal: React.FC<AuthModalProps> = ({ onClose, onSuccess, onOpen
     const res = await verifyLogin2FA(email, phone, code);
     setLoading(false);
     if (!res.ok || !res.user) {
-      setError(res.error || 'Verification failed');
+      setError(mapAuthError(res.error));
       return;
     }
     onSuccess(res.user.username, res.user.displayName);
   };
 
   const headerMeta: Record<ModalStep, { title: string; subtitle: string }> = {
-    choose: { title: 'Account', subtitle: 'Choose an option to continue' },
-    'register-form': { title: 'Register', subtitle: 'Create your account with email and password' },
-    'register-verify': { title: 'Verify Email', subtitle: `Enter the confirmation code sent to ${email}` },
+    choose: { title: loc.accountTitle, subtitle: loc.accountSub },
+    'register-form': { title: loc.registerTitle, subtitle: loc.registerSub },
+    'register-verify': { title: loc.verifyTitle, subtitle: `${loc.verifySub} ${email}` },
     'register-nickname': {
-      title: 'You are registered!',
-      subtitle: 'Enter the nickname you want to see on the site',
+      title: loc.nicknameTitle,
+      subtitle: loc.nicknameSub,
     },
-    'login-form': { title: 'Sign In', subtitle: 'Enter your verified email and password' },
+    'login-form': { title: loc.loginTitle, subtitle: loc.loginSub },
     'login-2fa': {
-      title: 'Confirm it is you (2FA)',
-      subtitle: `Verify your phone (${maskedPhone || 'registered'}) and email code`,
+      title: loc.twoFactorTitle,
+      subtitle: maskedPhone ? `${loc.twoFactorSub} (${maskedPhone})` : loc.twoFactorSub,
     },
   };
 
@@ -199,9 +210,9 @@ export const AuthModal: React.FC<AuthModalProps> = ({ onClose, onSuccess, onOpen
                 type="button"
                 onClick={handleBack}
                 className="w-9 h-9 icon-badge cursor-pointer transition-colors"
-                aria-label="Back"
+                aria-label={modals.back}
               >
-                <ArrowLeft className="w-4 h-4" />
+                <ArrowLeft className="w-4 h-4 rtl:rotate-180" />
               </button>
             ) : (
               <div
@@ -230,7 +241,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ onClose, onSuccess, onOpen
               onClick={onClose}
               className="w-8 h-8 rounded-lg flex items-center justify-center transition-colors cursor-pointer hover:bg-[var(--raised)]"
               style={{ color: 'var(--ink-muted)' }}
-              aria-label="Close"
+              aria-label={modals.close}
             >
               <X className="w-4 h-4" />
             </button>
@@ -265,14 +276,14 @@ export const AuthModal: React.FC<AuthModalProps> = ({ onClose, onSuccess, onOpen
                 </div>
                 <div>
                   <div className="text-sm font-semibold" style={{ color: 'var(--ink)' }}>
-                    Sign In
+                    {loc.signInBtn}
                   </div>
                   <div className="text-xs mt-0.5" style={{ color: 'var(--ink-secondary)' }}>
-                    Sign in with verified email and password
+                    {loc.signInSub}
                   </div>
                 </div>
               </div>
-              <ChevronRight className="w-4 h-4 shrink-0" style={{ color: 'var(--ink-muted)' }} />
+              <ChevronRight className="w-4 h-4 shrink-0 rtl:rotate-180" style={{ color: 'var(--ink-muted)' }} />
             </button>
 
             <button
@@ -300,14 +311,14 @@ export const AuthModal: React.FC<AuthModalProps> = ({ onClose, onSuccess, onOpen
                 </div>
                 <div>
                   <div className="text-sm font-semibold" style={{ color: 'var(--ink)' }}>
-                    Register
+                    {loc.registerBtn}
                   </div>
                   <div className="text-xs mt-0.5" style={{ color: 'var(--ink-secondary)' }}>
-                    Create an account with email & password
+                    {loc.registerSubBtn}
                   </div>
                 </div>
               </div>
-              <ChevronRight className="w-4 h-4 shrink-0" style={{ color: 'var(--ink-muted)' }} />
+              <ChevronRight className="w-4 h-4 shrink-0 rtl:rotate-180" style={{ color: 'var(--ink-muted)' }} />
             </button>
 
             {onOpenPrivacy && (
@@ -318,7 +329,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ onClose, onSuccess, onOpen
                   className="text-xs hover:underline cursor-pointer"
                   style={{ color: 'var(--ink-muted)' }}
                 >
-                  Datenschutz & Informationen zur Datenspeicherung
+                  {loc.privacyLink}
                 </button>
               </div>
             )}
@@ -330,7 +341,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ onClose, onSuccess, onOpen
           <form onSubmit={handleRegisterSubmit} className="space-y-3.5">
             <div>
               <label className="block text-xs font-medium mb-1.5" style={{ color: 'var(--ink-secondary)' }}>
-                Email
+                {loc.emailLabel}
               </label>
               <div className="relative">
                 <Mail className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2" style={{ color: 'var(--ink-muted)' }} />
@@ -338,7 +349,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ onClose, onSuccess, onOpen
                   type="email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  placeholder="name@example.com"
+                  placeholder={loc.emailPlaceholder}
                   autoFocus
                   required
                   className="w-full pl-10 pr-3.5 py-2.5 rounded-xl text-sm focus:outline-none"
@@ -349,7 +360,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ onClose, onSuccess, onOpen
 
             <div>
               <label className="block text-xs font-medium mb-1.5" style={{ color: 'var(--ink-secondary)' }}>
-                Create Password
+                {loc.createPasswordLabel}
               </label>
               <div className="relative">
                 <Lock className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2" style={{ color: 'var(--ink-muted)' }} />
@@ -357,7 +368,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ onClose, onSuccess, onOpen
                   type={showPassword ? 'text' : 'password'}
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  placeholder="Minimum 6 characters"
+                  placeholder={loc.passwordPlaceholderMin}
                   required
                   minLength={6}
                   className="w-full pl-10 pr-10 py-2.5 rounded-xl text-sm focus:outline-none"
@@ -368,7 +379,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ onClose, onSuccess, onOpen
                   onClick={() => setShowPassword((v) => !v)}
                   className="absolute right-3 top-1/2 -translate-y-1/2 cursor-pointer"
                   style={{ color: 'var(--ink-muted)' }}
-                  aria-label="Toggle password visibility"
+                  aria-label={loc.togglePassAria}
                 >
                   {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                 </button>
@@ -394,7 +405,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ onClose, onSuccess, onOpen
               className="w-full py-2.5 rounded-xl text-white text-sm font-semibold transition-all cursor-pointer active:scale-[0.99] disabled:opacity-60"
               style={primaryBtnStyle}
             >
-              {loading ? 'Sending verification...' : 'Create Account'}
+              {loading ? loc.sending : loc.createAccountBtn}
             </button>
           </form>
         )}
@@ -411,7 +422,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ onClose, onSuccess, onOpen
                   border: '1px solid var(--border-hairline)',
                 }}
               >
-                A 6-digit verification code was sent to <strong>{email}</strong>.
+                {loc.sentToEmail} <strong>{email}</strong>
               </div>
             ) : (
               <div
@@ -422,7 +433,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ onClose, onSuccess, onOpen
                   border: '1px solid var(--border-hairline)',
                 }}
               >
-                <div>Verification code generated for <strong>{email}</strong>:</div>
+                <div>{loc.previewCodeFor} <strong>{email}</strong></div>
                 {devPreviewCode && (
                   <div className="text-base font-bold tracking-widest" style={{ color: 'var(--accent)' }}>
                     {devPreviewCode}
@@ -433,14 +444,14 @@ export const AuthModal: React.FC<AuthModalProps> = ({ onClose, onSuccess, onOpen
 
             <div>
               <label className="block text-xs font-medium mb-1.5" style={{ color: 'var(--ink-secondary)' }}>
-                Email Verification Code
+                {loc.codeLabel}
               </label>
               <input
                 type="text"
                 inputMode="numeric"
                 value={code}
                 onChange={(e) => setCode(e.target.value)}
-                placeholder="Enter 6-digit code"
+                placeholder={loc.codePlaceholder}
                 autoFocus
                 required
                 className="w-full px-3.5 py-2.5 rounded-xl text-sm tracking-widest text-center font-semibold focus:outline-none"
@@ -467,7 +478,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ onClose, onSuccess, onOpen
               className="w-full py-2.5 rounded-xl text-white text-sm font-semibold transition-all cursor-pointer active:scale-[0.99] disabled:opacity-60"
               style={primaryBtnStyle}
             >
-              {loading ? 'Verifying...' : 'Confirm Email'}
+              {loading ? loc.verifying : loc.confirmEmailBtn}
             </button>
           </form>
         )}
@@ -483,18 +494,18 @@ export const AuthModal: React.FC<AuthModalProps> = ({ onClose, onSuccess, onOpen
                 border: '1px solid var(--border-hairline)',
               }}
             >
-              You are registered! Enter the nickname you want to see on the site.
+              {loc.nicknameNotice}
             </div>
 
             <div>
               <label className="block text-xs font-medium mb-1.5" style={{ color: 'var(--ink-secondary)' }}>
-                Nickname
+                {loc.nicknameLabel}
               </label>
               <input
                 type="text"
                 value={nickname}
                 onChange={(e) => setNickname(e.target.value)}
-                placeholder="Enter your nickname"
+                placeholder={loc.nicknamePlaceholder}
                 autoFocus
                 required
                 minLength={2}
@@ -522,7 +533,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ onClose, onSuccess, onOpen
               className="w-full py-2.5 rounded-xl text-white text-sm font-semibold transition-all cursor-pointer active:scale-[0.99] disabled:opacity-60"
               style={primaryBtnStyle}
             >
-              {loading ? 'Saving...' : 'Save Nickname & Enter'}
+              {loading ? loc.saving : loc.saveNicknameBtn}
             </button>
           </form>
         )}
@@ -532,7 +543,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ onClose, onSuccess, onOpen
           <form onSubmit={handleLoginSubmit} className="space-y-3.5">
             <div>
               <label className="block text-xs font-medium mb-1.5" style={{ color: 'var(--ink-secondary)' }}>
-                Verified Email
+                {loc.verifiedEmailLabel}
               </label>
               <div className="relative">
                 <Mail className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2" style={{ color: 'var(--ink-muted)' }} />
@@ -540,7 +551,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ onClose, onSuccess, onOpen
                   type="email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  placeholder="name@example.com"
+                  placeholder={loc.emailPlaceholder}
                   autoFocus
                   required
                   className="w-full pl-10 pr-3.5 py-2.5 rounded-xl text-sm focus:outline-none"
@@ -551,7 +562,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ onClose, onSuccess, onOpen
 
             <div>
               <label className="block text-xs font-medium mb-1.5" style={{ color: 'var(--ink-secondary)' }}>
-                Password
+                {loc.passwordLabel}
               </label>
               <div className="relative">
                 <Lock className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2" style={{ color: 'var(--ink-muted)' }} />
@@ -559,7 +570,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ onClose, onSuccess, onOpen
                   type={showPassword ? 'text' : 'password'}
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  placeholder="Enter your password"
+                  placeholder={loc.passwordPlaceholder}
                   required
                   className="w-full pl-10 pr-10 py-2.5 rounded-xl text-sm focus:outline-none"
                   style={inputStyle}
@@ -569,7 +580,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ onClose, onSuccess, onOpen
                   onClick={() => setShowPassword((v) => !v)}
                   className="absolute right-3 top-1/2 -translate-y-1/2 cursor-pointer"
                   style={{ color: 'var(--ink-muted)' }}
-                  aria-label="Toggle password visibility"
+                  aria-label={loc.togglePassAria}
                 >
                   {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                 </button>
@@ -595,7 +606,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ onClose, onSuccess, onOpen
               className="w-full py-2.5 rounded-xl text-white text-sm font-semibold transition-all cursor-pointer active:scale-[0.99] disabled:opacity-60"
               style={primaryBtnStyle}
             >
-              {loading ? 'Checking...' : 'Continue to 2FA'}
+              {loading ? loc.checking : loc.continueTo2faBtn}
             </button>
           </form>
         )}
@@ -614,12 +625,11 @@ export const AuthModal: React.FC<AuthModalProps> = ({ onClose, onSuccess, onOpen
               <ShieldCheck className="w-4 h-4 shrink-0 mt-0.5" style={{ color: 'var(--accent)' }} />
               <div>
                 <div>
-                  Confirm your identity by entering your phone number ({maskedPhone}) and the 6-digit code sent to{' '}
-                  <strong>{email}</strong>.
+                  {loc.twoFactorPrompt} ({maskedPhone}) · <strong>{email}</strong>
                 </div>
                 {!sentExternally && devPreviewCode && (
                   <div className="mt-1 text-sm font-bold tracking-widest" style={{ color: 'var(--accent)' }}>
-                    Code: {devPreviewCode}
+                    {loc.codeLabelPrefix} {devPreviewCode}
                   </div>
                 )}
               </div>
@@ -627,7 +637,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ onClose, onSuccess, onOpen
 
             <div>
               <label className="block text-xs font-medium mb-1.5" style={{ color: 'var(--ink-secondary)' }}>
-                Phone Number (2FA)
+                {loc.phoneLabel}
               </label>
               <div className="relative">
                 <Phone className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2" style={{ color: 'var(--ink-muted)' }} />
@@ -635,7 +645,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ onClose, onSuccess, onOpen
                   type="tel"
                   value={phone}
                   onChange={(e) => setPhone(e.target.value)}
-                  placeholder="Enter your registered phone number"
+                  placeholder={loc.phonePlaceholder}
                   autoFocus
                   required
                   className="w-full pl-10 pr-3.5 py-2.5 rounded-xl text-sm focus:outline-none"
@@ -646,14 +656,14 @@ export const AuthModal: React.FC<AuthModalProps> = ({ onClose, onSuccess, onOpen
 
             <div>
               <label className="block text-xs font-medium mb-1.5" style={{ color: 'var(--ink-secondary)' }}>
-                6-Digit Confirmation Code
+                {loc.sixDigitLabel}
               </label>
               <input
                 type="text"
                 inputMode="numeric"
                 value={code}
                 onChange={(e) => setCode(e.target.value)}
-                placeholder="Enter 6-digit code"
+                placeholder={loc.codePlaceholder}
                 required
                 className="w-full px-3.5 py-2.5 rounded-xl text-sm tracking-widest text-center font-semibold focus:outline-none"
                 style={inputStyle}
@@ -679,7 +689,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ onClose, onSuccess, onOpen
               className="w-full py-2.5 rounded-xl text-white text-sm font-semibold transition-all cursor-pointer active:scale-[0.99] disabled:opacity-60"
               style={primaryBtnStyle}
             >
-              {loading ? 'Verifying...' : 'Confirm & Sign In'}
+              {loading ? loc.verifying : loc.confirmSignInBtn}
             </button>
           </form>
         )}
