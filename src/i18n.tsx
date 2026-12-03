@@ -123,7 +123,11 @@ export type TranslationKey =
   | 'eyecare.pause'
   | 'eyecare.reset'
   | 'about.title'
-  | 'about.subtitle';
+  | 'about.subtitle'
+  | 'about.photoAlt'
+  | 'about.photoReveal'
+  | 'about.photoHide'
+  | 'about.photoUnavailable';
 
 type Dict = Record<TranslationKey, string>;
 
@@ -237,6 +241,10 @@ export const TRANSLATIONS: Record<LanguageOption['code'], Dict> = {
     'eyecare.reset': 'Zurücksetzen',
     'about.title': 'Über Social Buddy',
     'about.subtitle': 'Hintergrund, Methodik und Zielsetzung der Projektarbeit in Klasse 10',
+    'about.photoAlt': 'Oleh Kivshar, Entwickler von Social Buddy',
+    'about.photoReveal': 'Klicken zum Aufdecken',
+    'about.photoHide': 'Verbergen',
+    'about.photoUnavailable': 'Foto nicht verfügbar',
   },
   ru: {
     'app.tagline': 'Осознанно онлайн',
@@ -347,6 +355,10 @@ export const TRANSLATIONS: Record<LanguageOption['code'], Dict> = {
     'eyecare.reset': 'Сбросить',
     'about.title': 'О проекте Social Buddy',
     'about.subtitle': 'Идея, подход и цели школьного проекта (10 класс)',
+    'about.photoAlt': 'Олег Кившар, разработчик Social Buddy',
+    'about.photoReveal': 'Нажмите, чтобы показать',
+    'about.photoHide': 'Скрыть',
+    'about.photoUnavailable': 'Фото недоступно',
   },
   uk: {
     'app.tagline': 'Усвідомлено онлайн',
@@ -457,6 +469,10 @@ export const TRANSLATIONS: Record<LanguageOption['code'], Dict> = {
     'eyecare.reset': 'Скинути',
     'about.title': 'Про Social Buddy',
     'about.subtitle': 'Ідея, методика та мета учнівського проєкту (10 клас)',
+    'about.photoAlt': 'Олег Ківшар, розробник Social Buddy',
+    'about.photoReveal': 'Натисніть, щоб показати',
+    'about.photoHide': 'Сховати',
+    'about.photoUnavailable': 'Фото недоступне',
   },
   ar: {
     'app.tagline': 'تصفح بوعي',
@@ -567,6 +583,10 @@ export const TRANSLATIONS: Record<LanguageOption['code'], Dict> = {
     'eyecare.reset': 'إعادة ضبط',
     'about.title': 'عن Social Buddy',
     'about.subtitle': 'خلفية ومنهجية وأهداف مشروع الصف العاشر',
+    'about.photoAlt': 'أوليغ كيفشار، مطور Social Buddy',
+    'about.photoReveal': 'انقر للإظهار',
+    'about.photoHide': 'إخفاء',
+    'about.photoUnavailable': 'الصورة غير متوفرة',
   },
   tr: {
     'app.tagline': 'Bilinçli kullanım',
@@ -677,6 +697,10 @@ export const TRANSLATIONS: Record<LanguageOption['code'], Dict> = {
     'eyecare.reset': 'Sıfırla',
     'about.title': 'Social Buddy Hakkında',
     'about.subtitle': '10. sınıf proje çalışmasının amacı ve yöntemi',
+    'about.photoAlt': 'Oleh Kivshar, Social Buddy geliştiricisi',
+    'about.photoReveal': 'Göstermek için tıklayın',
+    'about.photoHide': 'Gizle',
+    'about.photoUnavailable': 'Fotoğraf kullanılamıyor',
   },
 };
 

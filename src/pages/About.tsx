@@ -1,6 +1,6 @@
 import { useState } from 'react';
-import { Compass, Shield, Layers, Eye, EyeOff } from 'lucide-react';
-import olehPhoto from '../assets/oleh-kivshar.jpg';
+import { Compass, Shield, Layers, Eye, EyeOff, User } from 'lucide-react';
+import creatorPhoto from '../assets/421becea-c0b9-4077-91f4-8c93e74ff752.jpg';
 import { useI18n } from '../i18n';
 
 interface AboutProps {
@@ -8,26 +8,39 @@ interface AboutProps {
 }
 
 function RevealPortrait() {
+  const { t } = useI18n();
   const [revealed, setRevealed] = useState(false);
+  const [imgError, setImgError] = useState(false);
 
   return (
     <button
       type="button"
       onClick={() => setRevealed((r) => !r)}
-      className="md:col-span-5 relative min-h-[300px] sm:min-h-[360px] overflow-hidden select-none text-left group cursor-pointer block w-full"
+      className="md:col-span-5 relative min-h-[300px] sm:min-h-[360px] overflow-hidden select-none text-start group cursor-pointer block w-full"
       style={{ backgroundColor: '#121721' }}
-      aria-label={revealed ? 'Foto verbergen' : 'Foto aufdecken'}
+      aria-label={revealed ? t('about.photoHide') : t('about.photoReveal')}
     >
-      <img
-        src={olehPhoto}
-        alt="Oleh Kivshar, Entwickler von Social Buddy"
-        className="w-full h-full object-cover object-top transition-[transform,opacity] duration-200"
-        style={{
-          opacity: revealed ? 1 : 0,
-          transform: revealed ? 'scale(1)' : 'scale(1.02)',
-          transitionTimingFunction: 'cubic-bezier(0.22, 1, 0.36, 1)',
-        }}
-      />
+      {!imgError ? (
+        <img
+          src={creatorPhoto}
+          alt={t('about.photoAlt')}
+          onError={() => setImgError(true)}
+          className="w-full h-full object-cover object-top transition-[transform,opacity] duration-200"
+          style={{
+            opacity: revealed ? 1 : 0,
+            transform: revealed ? 'scale(1)' : 'scale(1.02)',
+            transitionTimingFunction: 'cubic-bezier(0.22, 1, 0.36, 1)',
+          }}
+        />
+      ) : (
+        <div
+          className="w-full h-full min-h-[300px] sm:min-h-[360px] flex flex-col items-center justify-center gap-2 transition-opacity duration-200"
+          style={{ opacity: revealed ? 1 : 0, color: '#c5cedb' }}
+        >
+          <User size={28} strokeWidth={1.5} />
+          <span className="text-xs font-medium">{t('about.photoUnavailable')}</span>
+        </div>
+      )}
 
       <div
         className="absolute inset-0 flex flex-col items-center justify-center gap-2 transition-opacity duration-200"
@@ -44,20 +57,20 @@ function RevealPortrait() {
           <Eye size={18} strokeWidth={1.5} />
         </div>
         <span className="text-xs font-medium" style={{ color: '#c5cedb' }}>
-          Klicken zum Aufdecken
+          {t('about.photoReveal')}
         </span>
       </div>
 
       {revealed && (
         <span
-          className="absolute top-3 right-3 text-[11px] font-medium px-2.5 py-1 rounded-md flex items-center gap-1.5"
+          className="absolute top-3 end-3 text-[11px] font-medium px-2.5 py-1 rounded-md flex items-center gap-1.5"
           style={{
             backgroundColor: '#121721',
             color: '#edf1f7',
             border: '1px solid rgba(237, 241, 247, 0.18)',
           }}
         >
-          <EyeOff size={12} /> Verbergen
+          <EyeOff size={12} /> {t('about.photoHide')}
         </span>
       )}
 
