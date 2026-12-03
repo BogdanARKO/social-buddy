@@ -1,6 +1,7 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { X, User, ShieldCheck, ShieldAlert, Phone, LogOut } from 'lucide-react';
 import { AuthUser, disableTwoFactor, enableTwoFactor, fetchCurrentUser } from '../auth';
+import { animateModalEntrance } from '../utils/motion';
 
 interface AccountModalProps {
   displayName: string;
@@ -30,7 +31,12 @@ const COUNTRIES: CountryOption[] = [
 ];
 
 export const AccountModal: React.FC<AccountModalProps> = ({ displayName, onClose, onLogout }) => {
+  const panelRef = useRef<HTMLDivElement>(null);
   const [account, setAccount] = useState<AuthUser | null>(null);
+
+  useEffect(() => {
+    animateModalEntrance(panelRef.current);
+  }, []);
   const [selectedCountry, setSelectedCountry] = useState('');
   const [phone, setPhone] = useState('');
   const [loading, setLoading] = useState(false);
@@ -92,7 +98,7 @@ export const AccountModal: React.FC<AccountModalProps> = ({ displayName, onClose
       aria-modal="true"
       aria-labelledby="account-modal-title"
     >
-      <div className="w-full max-w-md modal-surface p-6">
+      <div ref={panelRef} className="w-full max-w-md modal-surface p-6">
         {/* Header */}
         <div className="flex items-center justify-between mb-5">
           <div className="flex items-center gap-3">

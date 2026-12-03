@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   X,
   LogIn,
@@ -13,6 +13,7 @@ import {
   Eye,
   EyeOff,
 } from 'lucide-react';
+import { animateModalEntrance } from '../utils/motion';
 import {
   registerStart,
   verifyRegistrationEmail,
@@ -36,7 +37,12 @@ type ModalStep =
   | 'login-2fa';
 
 export const AuthModal: React.FC<AuthModalProps> = ({ onClose, onSuccess, onOpenPrivacy }) => {
+  const panelRef = useRef<HTMLDivElement>(null);
   const [step, setStep] = useState<ModalStep>('choose');
+
+  useEffect(() => {
+    animateModalEntrance(panelRef.current);
+  }, []);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -184,7 +190,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ onClose, onSuccess, onOpen
       aria-modal="true"
       aria-labelledby="auth-modal-title"
     >
-      <div className="w-full max-w-md modal-surface p-6">
+      <div ref={panelRef} className="w-full max-w-md modal-surface p-6">
         {/* Header */}
         <div className="flex items-center justify-between mb-5">
           <div className="flex items-center gap-3">

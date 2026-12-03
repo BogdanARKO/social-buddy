@@ -19,7 +19,7 @@ import {
 import { NavSection } from '../types';
 import { useI18n, TranslationKey } from '../i18n';
 import LanguageSelector from './LanguageSelector';
-import SeasonalMusicPlayer from './SeasonalMusicPlayer';
+import MinecraftMusicPlayer from './MinecraftMusicPlayer';
 
 interface NavItem {
   id: NavSection;
@@ -248,7 +248,7 @@ export default function Nav({
           </span>
         </div>
         <div className="flex items-center gap-1.5">
-          <SeasonalMusicPlayer />
+          <MinecraftMusicPlayer />
           <LanguageSelector />
           <button
             type="button"

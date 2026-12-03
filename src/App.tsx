@@ -1,7 +1,7 @@
-import { useState, useEffect, lazy, Suspense } from 'react';
+import { useState, useEffect, useRef, lazy, Suspense } from 'react';
 import Nav from './components/Nav';
 import LanguageSelector from './components/LanguageSelector';
-import SeasonalMusicPlayer from './components/SeasonalMusicPlayer';
+import MinecraftMusicPlayer from './components/MinecraftMusicPlayer';
 import AuthModal from './components/AuthModal';
 import AccountModal from './components/AccountModal';
 import PrivacyModal from './components/PrivacyModal';
@@ -10,6 +10,7 @@ import { NavSection, AppState } from './types';
 import { loadState, saveState, fetchServerState, getFreshState } from './storage';
 import { getAuthUser, getAuthDisplayName, fetchCurrentUser, serverLogout } from './auth';
 import { I18nProvider } from './components/I18nProvider';
+import { animatePageEntrance } from './utils/motion';
 import './index.css';
 
 const Progress = lazy(() => import('./pages/Progress'));
@@ -64,6 +65,11 @@ export default function App() {
   const [showAccountModal, setShowAccountModal] = useState(false);
   const [showPrivacyModal, setShowPrivacyModal] = useState(false);
   const [appState, setAppState] = useState<AppState>(() => loadState(getAuthUser()));
+  const pageContainerRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    animatePageEntrance(pageContainerRef.current);
+  }, [activeSection]);
 
   useEffect(() => {
     if (!currentUser) return;
@@ -205,9 +211,9 @@ export default function App() {
           <PrivacyModal onClose={() => setShowPrivacyModal(false)} />
         )}
 
-        {/* Top-right desktop controls: seasonal music + language switcher */}
+        {/* Top-right desktop controls: Minecraft music + language switcher */}
         <div className="hidden lg:flex items-center gap-2 fixed top-5 right-6 z-40">
-          <SeasonalMusicPlayer />
+          <MinecraftMusicPlayer />
           <LanguageSelector />
         </div>
 
@@ -215,7 +221,7 @@ export default function App() {
         <main className="lg:ml-60 pt-14 lg:pt-0 pb-20 lg:pb-10 min-h-screen relative z-10">
           <div className="w-full max-w-6xl px-4 sm:px-8 py-6 lg:py-8">
             <Suspense fallback={<PageFallback />}>
-              <div key={activeSection} className="page-enter">
+              <div ref={pageContainerRef} key={activeSection}>
                 {renderSection()}
               </div>
             </Suspense>

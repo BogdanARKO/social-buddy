@@ -1,11 +1,18 @@
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
 import { X, Shield } from 'lucide-react';
+import { animateModalEntrance } from '../utils/motion';
 
 interface PrivacyModalProps {
   onClose: () => void;
 }
 
 export const PrivacyModal: React.FC<PrivacyModalProps> = ({ onClose }) => {
+  const panelRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    animateModalEntrance(panelRef.current);
+  }, []);
+
   return (
     <div
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
@@ -15,6 +22,7 @@ export const PrivacyModal: React.FC<PrivacyModalProps> = ({ onClose }) => {
       onClick={onClose}
     >
       <div
+        ref={panelRef}
         className="w-full max-w-lg modal-surface p-6 max-h-[85vh] overflow-y-auto"
         onClick={(e) => e.stopPropagation()}
       >
