@@ -246,7 +246,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ onClose, onSuccess, onOpen
                 resetMessages();
                 setStep('login-form');
               }}
-              className="w-full p-4 rounded-xl flex items-center justify-between text-left transition-colors cursor-pointer"
+              className="w-full p-4 rounded-xl flex items-center justify-between text-start transition-colors cursor-pointer"
               style={{
                 backgroundColor: 'var(--raised)',
                 border: '1px solid var(--border-hairline)',
@@ -281,7 +281,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ onClose, onSuccess, onOpen
                 resetMessages();
                 setStep('register-form');
               }}
-              className="w-full p-4 rounded-xl flex items-center justify-between text-left transition-colors cursor-pointer"
+              className="w-full p-4 rounded-xl flex items-center justify-between text-start transition-colors cursor-pointer"
               style={{
                 backgroundColor: 'var(--raised)',
                 border: '1px solid var(--border-hairline)',

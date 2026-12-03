@@ -348,7 +348,7 @@ export default function Assistant({ state }: AssistantProps) {
         <button
           type="button"
           onClick={() => setShareContext((s) => !s)}
-          className="rounded-xl px-4 py-2.5 border text-left flex items-center justify-between gap-4 transition-colors"
+          className="rounded-xl px-4 py-2.5 border text-start flex items-center justify-between gap-4 transition-colors"
           style={{
             backgroundColor: shareContext ? 'var(--accent-soft)' : 'var(--surface)',
             borderColor: shareContext ? 'var(--accent)' : 'var(--border-hairline)',
@@ -446,8 +446,9 @@ export default function Assistant({ state }: AssistantProps) {
               key={q}
               onClick={() => sendMessage(q)}
               disabled={loading}
-              className="px-3.5 py-2 rounded-full text-xs font-semibold bg-white border transition-all text-left shadow-xs hover:border-emerald-400 hover:bg-emerald-50"
+              className="px-3.5 py-2 rounded-full text-xs font-medium border transition-colors text-start hover:bg-[var(--raised)] cursor-pointer"
               style={{
+                backgroundColor: 'var(--surface)',
                 borderColor: 'var(--border-hairline)',
                 color: 'var(--ink)',
               }}

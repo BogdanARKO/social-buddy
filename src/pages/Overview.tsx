@@ -236,7 +236,7 @@ export default function Overview({ state, setState, onNavigate }: OverviewProps)
           }}
         >
           <Check size={16} strokeWidth={1.75} />
-          <span>Eintrag gespeichert</span>
+          <span>{t('overview.entrySaved')}</span>
         </div>
       )}
 
@@ -277,7 +277,7 @@ export default function Overview({ state, setState, onNavigate }: OverviewProps)
                 className="text-xs font-medium mt-2 hover:underline"
                 style={{ color: 'var(--accent)' }}
               >
-                Jetzt eintragen
+                {t('overview.addNow')}
               </button>
             </>
           )}
@@ -301,7 +301,7 @@ export default function Overview({ state, setState, onNavigate }: OverviewProps)
             <>
               <div className="stat-number" style={{ color: 'var(--ink-muted)' }}>–</div>
               <div className="text-xs mt-2" style={{ color: 'var(--ink-muted)' }}>
-                Nach Eintrag sichtbar
+                {t('overview.visibleAfterEntry')}
               </div>
             </>
           )}
@@ -336,11 +336,11 @@ export default function Overview({ state, setState, onNavigate }: OverviewProps)
             </p>
           </div>
           <button
-            className="btn-secondary"
+            className="btn-secondary shrink-0"
             onClick={() => onNavigate('progress')}
           >
             <span>{t('overview.allCharts')}</span>
-            <ChevronRight size={15} strokeWidth={1.5} />
+            <ChevronRight size={15} strokeWidth={1.5} className="rtl:rotate-180" />
           </button>
         </div>
 
@@ -356,15 +356,15 @@ export default function Overview({ state, setState, onNavigate }: OverviewProps)
         >
           <div className="flex items-center gap-1.5">
             <span className="w-2 h-2 rounded-full" style={{ backgroundColor: 'var(--accent)' }} />
-            <span>Heute</span>
+            <span>{t('overview.todayLegend')}</span>
           </div>
           <div className="flex items-center gap-1.5">
             <span className="w-2 h-2 rounded-full" style={{ backgroundColor: 'var(--ink-muted)' }} />
-            <span>Im Ziel</span>
+            <span>{t('overview.inGoalLegend')}</span>
           </div>
           <div className="flex items-center gap-1.5">
             <span className="w-2 h-2 rounded-full" style={{ backgroundColor: 'var(--warn)' }} />
-            <span>Über Ziel</span>
+            <span>{t('overview.overGoalLegend')}</span>
           </div>
         </div>
       </div>
@@ -456,38 +456,38 @@ export default function Overview({ state, setState, onNavigate }: OverviewProps)
         <div className="lg:col-span-5 card space-y-1 p-2">
           <button
             onClick={() => onNavigate('selfcheck')}
-            className="w-full px-3 py-2.5 rounded-lg text-left flex items-center gap-2.5 hover:bg-[var(--raised)] transition-colors"
+            className="w-full px-3 py-2.5 rounded-lg text-start flex items-center gap-2.5 hover:bg-[var(--raised)] transition-colors cursor-pointer"
           >
             <ClipboardCheck size={16} strokeWidth={1.5} style={{ color: 'var(--ink-secondary)' }} />
             <div className="flex-1 min-w-0">
-              <div className="text-sm font-medium" style={{ color: 'var(--ink)' }}>Selbstcheck</div>
-              <div className="text-xs" style={{ color: 'var(--ink-muted)' }}>10 Fragen · Reflexion</div>
+              <div className="text-sm font-medium truncate" style={{ color: 'var(--ink)' }}>{t('nav.selfcheck')}</div>
+              <div className="text-xs truncate" style={{ color: 'var(--ink-muted)' }}>{t('overview.selfcheckSub')}</div>
             </div>
-            <ChevronRight size={15} strokeWidth={1.5} style={{ color: 'var(--ink-muted)' }} />
+            <ChevronRight size={15} strokeWidth={1.5} className="rtl:rotate-180 shrink-0" style={{ color: 'var(--ink-muted)' }} />
           </button>
 
           <button
             onClick={() => onNavigate('learn')}
-            className="w-full px-3 py-2.5 rounded-lg text-left flex items-center gap-2.5 hover:bg-[var(--raised)] transition-colors"
+            className="w-full px-3 py-2.5 rounded-lg text-start flex items-center gap-2.5 hover:bg-[var(--raised)] transition-colors cursor-pointer"
           >
             <BookOpen size={16} strokeWidth={1.5} style={{ color: 'var(--ink-secondary)' }} />
             <div className="flex-1 min-w-0">
-              <div className="text-sm font-medium" style={{ color: 'var(--ink)' }}>Lernzone</div>
-              <div className="text-xs" style={{ color: 'var(--ink-muted)' }}>Dopamin & Algorithmen</div>
+              <div className="text-sm font-medium truncate" style={{ color: 'var(--ink)' }}>{t('nav.learn')}</div>
+              <div className="text-xs truncate" style={{ color: 'var(--ink-muted)' }}>{t('overview.learnSub')}</div>
             </div>
-            <ChevronRight size={15} strokeWidth={1.5} style={{ color: 'var(--ink-muted)' }} />
+            <ChevronRight size={15} strokeWidth={1.5} className="rtl:rotate-180 shrink-0" style={{ color: 'var(--ink-muted)' }} />
           </button>
 
           <button
             onClick={() => onNavigate('help')}
-            className="w-full px-3 py-2.5 rounded-lg text-left flex items-center gap-2.5 hover:bg-[var(--raised)] transition-colors"
+            className="w-full px-3 py-2.5 rounded-lg text-start flex items-center gap-2.5 hover:bg-[var(--raised)] transition-colors cursor-pointer"
           >
             <HeartHandshake size={16} strokeWidth={1.5} style={{ color: 'var(--ink-secondary)' }} />
             <div className="flex-1 min-w-0">
-              <div className="text-sm font-medium" style={{ color: 'var(--ink)' }}>Hilfe & Übungen</div>
-              <div className="text-xs" style={{ color: 'var(--ink-muted)' }}>Fokus-Timer & Atmung</div>
+              <div className="text-sm font-medium truncate" style={{ color: 'var(--ink)' }}>{t('nav.help')}</div>
+              <div className="text-xs truncate" style={{ color: 'var(--ink-muted)' }}>{t('overview.helpSub')}</div>
             </div>
-            <ChevronRight size={15} strokeWidth={1.5} style={{ color: 'var(--ink-muted)' }} />
+            <ChevronRight size={15} strokeWidth={1.5} className="rtl:rotate-180 shrink-0" style={{ color: 'var(--ink-muted)' }} />
           </button>
         </div>
       </div>

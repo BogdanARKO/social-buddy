@@ -327,7 +327,7 @@ export default function SelfCheck({ state, setState }: SelfCheckProps) {
                   key={opt.label}
                   type="button"
                   onClick={() => handleSelectOption(opt.score)}
-                  className="w-full text-left px-4 py-3.5 rounded-xl text-sm font-semibold transition-colors border flex items-center justify-between"
+                  className="w-full text-start px-4 py-3.5 rounded-xl text-sm font-semibold transition-colors border flex items-center justify-between"
                   style={{
                     backgroundColor: isSelected ? 'var(--accent-soft)' : 'var(--surface)',
                     borderColor: isSelected ? 'var(--accent)' : 'var(--border-hairline)',

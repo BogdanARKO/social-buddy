@@ -634,7 +634,7 @@ export default function Learn({ state, setState }: LearnProps) {
                           type="button"
                           disabled={quizSubmitted}
                           onClick={() => handleSelectQuizOption(qIdx, optIdx)}
-                          className="w-full text-left px-4 py-3 rounded-2xl text-xs sm:text-sm font-semibold transition-all border flex items-center justify-between"
+                          className="w-full text-start px-4 py-3 rounded-xl text-xs sm:text-sm font-semibold transition-colors border flex items-center justify-between"
                           style={{
                             backgroundColor: bg,
                             borderColor: border,

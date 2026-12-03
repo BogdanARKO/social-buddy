@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef, lazy, Suspense } from 'react';
 import Nav from './components/Nav';
 import LanguageSelector from './components/LanguageSelector';
-import MinecraftMusicPlayer from './components/MinecraftMusicPlayer';
+import AudioControl from './components/AudioControl';
 import AuthModal from './components/AuthModal';
 import AccountModal from './components/AccountModal';
 import PrivacyModal from './components/PrivacyModal';
@@ -211,14 +211,14 @@ export default function App() {
           <PrivacyModal onClose={() => setShowPrivacyModal(false)} />
         )}
 
-        {/* Top-right desktop controls: Minecraft music + language switcher */}
-        <div className="hidden lg:flex items-center gap-2 fixed top-5 right-6 z-40">
-          <MinecraftMusicPlayer />
+        {/* Top-right desktop controls: audio & language switcher (flips automatically in RTL) */}
+        <div className="hidden lg:flex items-center gap-2 fixed top-5 end-6 z-40">
+          <AudioControl />
           <LanguageSelector />
         </div>
 
         {/* Main Content Area */}
-        <main className="lg:ml-60 pt-14 lg:pt-0 pb-20 lg:pb-10 min-h-screen relative z-10">
+        <main className="lg:ms-60 pt-14 lg:pt-0 pb-20 lg:pb-10 min-h-screen relative z-10">
           <div className="w-full max-w-6xl px-4 sm:px-8 py-6 lg:py-8">
             <Suspense fallback={<PageFallback />}>
               <div ref={pageContainerRef} key={activeSection}>

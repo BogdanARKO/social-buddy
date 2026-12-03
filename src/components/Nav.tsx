@@ -19,7 +19,7 @@ import {
 import { NavSection } from '../types';
 import { useI18n, TranslationKey } from '../i18n';
 import LanguageSelector from './LanguageSelector';
-import MinecraftMusicPlayer from './MinecraftMusicPlayer';
+import AudioControl from './AudioControl';
 
 interface NavItem {
   id: NavSection;
@@ -95,7 +95,7 @@ export default function Nav({
     <>
       {/* Desktop Sidebar */}
       <aside
-        className="hidden lg:flex flex-col fixed left-0 top-0 h-screen w-60 z-40 border-r transition-colors duration-150"
+        className="hidden lg:flex flex-col fixed start-0 top-0 h-screen w-60 z-40 border-e transition-colors duration-150"
         style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border-hairline)' }}
       >
         {/* Brand */}
@@ -127,7 +127,7 @@ export default function Nav({
               <button
                 key={item.id}
                 onClick={() => handleNav(item.id)}
-                className="w-full h-10 px-3 rounded-lg text-[14.5px] font-medium transition-[background-color,color,transform] duration-150 active:scale-[0.98] flex items-center gap-3 text-left"
+                className="w-full h-10 px-3 rounded-lg text-[14px] font-medium transition-[background-color,color] duration-150 flex items-center gap-3 text-start"
                 style={{
                   backgroundColor: isActive ? 'var(--raised)' : 'transparent',
                   color: isActive ? 'var(--ink)' : 'var(--ink-secondary)',
@@ -169,16 +169,16 @@ export default function Nav({
               <button
                 type="button"
                 onClick={onOpenAccount}
-                className="flex items-center gap-2 min-w-0 flex-1 text-left px-1 py-0.5 rounded hover:opacity-80 cursor-pointer"
-                title="My Account"
+                className="flex items-center gap-2 min-w-0 flex-1 text-start px-1 py-0.5 rounded hover:opacity-80 cursor-pointer"
+                title={t('nav.myAccount')}
               >
                 <User size={15} strokeWidth={1.75} style={{ color: 'var(--accent)' }} className="shrink-0" />
                 <div className="min-w-0">
                   <div className="text-xs font-semibold truncate" style={{ color: 'var(--ink)' }}>
                     {currentUser}
                   </div>
-                  <div className="text-[10px] leading-tight" style={{ color: 'var(--accent)' }}>
-                    My Account
+                  <div className="text-[10px] leading-tight truncate" style={{ color: 'var(--accent)' }}>
+                    {t('nav.myAccount')}
                   </div>
                 </div>
               </button>
@@ -187,17 +187,17 @@ export default function Nav({
                 onClick={onLogout}
                 className="p-1.5 rounded hover:opacity-75 cursor-pointer shrink-0"
                 style={{ color: 'var(--ink-secondary)' }}
-                title="Abmelden"
-                aria-label="Abmelden"
+                title={t('nav.signOut')}
+                aria-label={t('nav.signOut')}
               >
-                <LogOut size={14} strokeWidth={1.5} />
+                <LogOut size={14} strokeWidth={1.5} className="rtl:rotate-180" />
               </button>
             </div>
           ) : (
             <button
               type="button"
               onClick={onOpenAuth}
-              className="w-full h-9 px-2.5 rounded-lg text-xs font-medium flex items-center justify-between transition-colors duration-150 hover:opacity-85 border"
+              className="w-full h-9 px-2.5 rounded-lg text-xs font-medium flex items-center justify-between transition-colors duration-150 hover:opacity-85 border cursor-pointer"
               style={{
                 color: 'var(--accent)',
                 backgroundColor: 'var(--surface)',
@@ -205,32 +205,32 @@ export default function Nav({
               }}
             >
               <span className="flex items-center gap-2">
-                <LogIn size={15} strokeWidth={1.5} />
-                <span>Anmelden</span>
+                <LogIn size={15} strokeWidth={1.5} className="rtl:rotate-180" />
+                <span>{t('nav.signIn')}</span>
               </span>
             </button>
           )}
 
-          <div className="flex items-center justify-between px-2.5 pt-1">
+          <div className="flex items-center justify-between gap-2 px-2.5 pt-1">
             <button
               type="button"
               onClick={() => handleNav('about')}
-              className="text-left transition-colors duration-150 hover:opacity-80 cursor-pointer"
+              className="text-start transition-colors duration-150 hover:opacity-80 cursor-pointer min-w-0"
             >
-              <div className="text-xs font-medium" style={{ color: 'var(--ink)' }}>
+              <div className="text-xs font-medium truncate" style={{ color: 'var(--ink)' }}>
                 Oleh Kivshar · Kl. 10
               </div>
-              <div className="text-[11px]" style={{ color: 'var(--ink-muted)' }}>
-                Projektarbeit
+              <div className="text-[11px] truncate" style={{ color: 'var(--ink-muted)' }}>
+                {t('nav.projectNote')}
               </div>
             </button>
             <button
               type="button"
               onClick={onOpenPrivacy}
-              className="text-[11px] font-medium hover:underline cursor-pointer"
+              className="text-[11px] font-medium hover:underline cursor-pointer shrink-0"
               style={{ color: 'var(--ink-secondary)' }}
             >
-              Datenschutz
+              {t('nav.privacy')}
             </button>
           </div>
         </div>
@@ -248,7 +248,7 @@ export default function Nav({
           </span>
         </div>
         <div className="flex items-center gap-1.5">
-          <MinecraftMusicPlayer />
+          <AudioControl />
           <LanguageSelector />
           <button
             type="button"
@@ -322,8 +322,8 @@ export default function Nav({
                   }}
                   className="btn-primary flex-1"
                 >
-                  <LogIn size={15} strokeWidth={1.5} />
-                  <span>Anmelden</span>
+                  <LogIn size={15} strokeWidth={1.5} className="rtl:rotate-180" />
+                  <span>{t('nav.signIn')}</span>
                 </button>
               )}
               <button
@@ -334,7 +334,7 @@ export default function Nav({
                 }}
                 className="btn-secondary"
               >
-                Datenschutz
+                {t('nav.privacy')}
               </button>
             </div>
           </div>
@@ -354,11 +354,11 @@ export default function Nav({
               <button
                 key={item.id}
                 onClick={() => handleNav(item.id)}
-                className="flex-1 py-1 px-1 flex flex-col items-center gap-1 rounded-lg transition-colors"
+                className="flex-1 min-w-0 py-1 px-0.5 flex flex-col items-center gap-1 rounded-lg transition-colors"
                 style={{ color: isActive ? 'var(--accent)' : 'var(--ink-muted)' }}
               >
                 <Icon size={16} strokeWidth={1.5} />
-                <span className="text-[11px] font-medium">{item.shortLabel}</span>
+                <span className="text-[10px] font-medium truncate max-w-full">{t(item.labelKey)}</span>
               </button>
             );
           })}

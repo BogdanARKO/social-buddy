@@ -45,12 +45,29 @@ def create_inner_core_material():
 
     out = nodes.new(type="ShaderNodeOutputMaterial")
     bsdf = nodes.new(type="ShaderNodeBsdfPrincipled")
-    bsdf.inputs["Base Color"].default_value = (0.13, 0.34, 0.82, 1.0)
     bsdf.inputs["Metallic"].default_value = 0.25
     bsdf.inputs["Roughness"].default_value = 0.22
+
+    # Iridescent color ramp driven by Noise Texture for smooth internal color shifts
+    tex_coord = nodes.new(type="ShaderNodeTexCoord")
+    noise = nodes.new(type="ShaderNodeTexNoise")
+    noise.inputs["Scale"].default_value = 2.6
+    noise.inputs["Detail"].default_value = 4.0
+
+    ramp = nodes.new(type="ShaderNodeValToRGB")
+    ramp.color_ramp.elements[0].position = 0.2
+    ramp.color_ramp.elements[0].color = (0.13, 0.34, 0.82, 1.0)  # cobalt
+    e1 = ramp.color_ramp.elements.new(0.55)
+    e1.color = (0.04, 0.68, 0.72, 1.0)  # arctic teal
+    ramp.color_ramp.elements[1].position = 0.85
+    ramp.color_ramp.elements[1].color = (0.95, 0.62, 0.14, 1.0)  # warm amber
+
+    links.new(tex_coord.outputs["Object"], noise.inputs["Vector"])
+    links.new(noise.outputs["Fac"], ramp.inputs["Fac"])
+    links.new(ramp.outputs["Color"], bsdf.inputs["Base Color"])
     if "Emission Color" in bsdf.inputs:
-        bsdf.inputs["Emission Color"].default_value = (0.25, 0.58, 0.98, 1.0)
-        bsdf.inputs["Emission Strength"].default_value = 0.85
+        links.new(ramp.outputs["Color"], bsdf.inputs["Emission Color"])
+        bsdf.inputs["Emission Strength"].default_value = 1.1
 
     links.new(bsdf.outputs["BSDF"], out.inputs["Surface"])
     return mat

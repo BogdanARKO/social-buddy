@@ -231,7 +231,7 @@ export default function FocusTimer({ sessionsCompleted, onSessionComplete }: Foc
                     key={p.id}
                     type="button"
                     onClick={() => handleSelectPreset(p.minutes)}
-                    className="p-2.5 rounded-lg border text-left transition-colors duration-150"
+                    className="p-2.5 rounded-lg border text-start transition-colors duration-150"
                     style={{
                       backgroundColor: active ? 'var(--accent-soft)' : 'var(--surface)',
                       borderColor: active ? 'var(--accent)' : 'var(--border-hairline)',
