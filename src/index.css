@@ -2,39 +2,45 @@
 
 :root {
   --bg: #f3f5f8;
-  --surface: #ffffff;
-  --raised: #e8ecf2;
+  --surface: #fafbfd;
+  --raised: #eaedf3;
   --ink: #121721;
-  --ink-secondary: #465063;
-  --ink-muted: #687385;
-  --border-hairline: rgba(18, 23, 33, 0.09);
-  --border-strong: rgba(18, 23, 33, 0.16);
-  --accent: #2563eb;
-  --accent-hover: #1d4ed8;
-  --accent-soft: #eaf1ff;
-  --warn: #d97706;
+  --ink-secondary: #434d5e;
+  --ink-muted: #646f82;
+  --border-hairline: rgba(18, 23, 33, 0.1);
+  --border-strong: rgba(18, 23, 33, 0.18);
+  --accent: #2155cd;
+  --accent-hover: #1944a8;
+  --accent-soft: #e9effb;
+  --warn: #b45309;
   --warn-soft: #fef3c7;
+  --danger: #b91c1c;
+  --danger-soft: #fee2e2;
+  --focus-ring: rgba(33, 85, 205, 0.28);
 }
 
 html.dark {
-  --bg: #0b0f17;
-  --surface: #131924;
-  --raised: #1b2332;
-  --ink: #f1f5f9;
-  --ink-secondary: #cbd5e1;
-  --ink-muted: #94a3b8;
-  --border-hairline: rgba(241, 245, 249, 0.08);
-  --border-strong: rgba(241, 245, 249, 0.16);
-  --accent: #60a5fa;
-  --accent-hover: #3b82f6;
-  --accent-soft: rgba(59, 130, 246, 0.16);
-  --warn: #fbbf24;
-  --warn-soft: rgba(251, 191, 36, 0.16);
+  --bg: #0c0f15;
+  --surface: #131822;
+  --raised: #1b2230;
+  --ink: #edf1f7;
+  --ink-secondary: #c5cedb;
+  --ink-muted: #8b96a8;
+  --border-hairline: rgba(237, 241, 247, 0.09);
+  --border-strong: rgba(237, 241, 247, 0.18);
+  --accent: #6ea3ff;
+  --accent-hover: #4d8cf7;
+  --accent-soft: rgba(110, 163, 255, 0.14);
+  --warn: #f59e0b;
+  --warn-soft: rgba(245, 158, 11, 0.14);
+  --danger: #f87171;
+  --danger-soft: rgba(248, 113, 113, 0.14);
+  --focus-ring: rgba(110, 163, 255, 0.35);
 }
 
 @theme {
-  --font-sans: 'Manrope', system-ui, -apple-system, sans-serif;
-  --font-heading: 'Manrope', system-ui, -apple-system, sans-serif;
+  --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+  --font-heading: 'Source Serif 4', Georgia, serif;
 
   --radius-control: 8px;
   --radius-card: 12px;
@@ -58,21 +64,30 @@ html.dark {
     background-color: var(--bg);
     color: var(--ink);
     font-family: var(--font-sans);
-    font-size: 16px;
-    line-height: 1.65;
+    font-size: 15px;
+    line-height: 1.6;
     margin: 0;
     padding: 0;
     min-height: 100vh;
     overflow-x: hidden;
-    transition: background-color 220ms var(--ease-out-expo), color 220ms var(--ease-out-expo);
+    transition: background-color 180ms var(--ease-out-expo), color 180ms var(--ease-out-expo);
   }
 
   h1, h2, h3, h4, h5, h6 {
-    font-family: var(--font-heading);
+    font-family: var(--font-sans);
     font-weight: 600;
     line-height: 1.25;
     color: var(--ink);
     letter-spacing: -0.015em;
+  }
+
+  button:focus-visible,
+  a:focus-visible,
+  input:focus-visible,
+  select:focus-visible,
+  textarea:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
   }
 }
 
@@ -84,27 +99,25 @@ html.dark {
     gap: 0.5rem;
     height: 36px;
     padding: 0 1rem;
-    background: linear-gradient(180deg, rgba(255, 255, 255, 0.12) 0%, rgba(0, 0, 0, 0.08) 100%), var(--accent);
-    color: #ffffff;
-    border: 1px solid rgba(255, 255, 255, 0.14);
-    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.22);
+    background-color: var(--accent);
+    color: #fafbfd;
+    border: 1px solid transparent;
     border-radius: var(--radius-control);
     font-size: 0.875rem;
-    font-weight: 500;
+    font-weight: 600;
     cursor: pointer;
-    transition: background-color 150ms var(--ease-out-expo), transform 140ms var(--ease-out-expo), opacity 150ms var(--ease-out-expo), box-shadow 150ms var(--ease-out-expo);
+    transition: background-color 150ms var(--ease-out-expo), opacity 150ms var(--ease-out-expo);
     text-decoration: none;
   }
   .btn-primary:hover {
     background-color: var(--accent-hover);
   }
   .btn-primary:active {
-    transform: scale(0.98);
+    opacity: 0.92;
   }
   .btn-primary:disabled {
     opacity: 0.45;
     cursor: not-allowed;
-    transform: none;
   }
 
   .btn-secondary {
@@ -114,44 +127,36 @@ html.dark {
     gap: 0.5rem;
     height: 36px;
     padding: 0 0.875rem;
-    background: linear-gradient(180deg, rgba(255, 255, 255, 0.06) 0%, rgba(0, 0, 0, 0.03) 100%), var(--surface);
+    background-color: var(--surface);
     color: var(--ink);
-    border: 1px solid var(--border-hairline);
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    border: 1px solid var(--border-strong);
     border-radius: var(--radius-control);
     font-size: 0.8125rem;
     font-weight: 500;
     cursor: pointer;
-    transition: background-color 150ms var(--ease-out-expo), border-color 150ms var(--ease-out-expo), transform 140ms var(--ease-out-expo), box-shadow 150ms var(--ease-out-expo);
+    transition: background-color 150ms var(--ease-out-expo), border-color 150ms var(--ease-out-expo);
     text-decoration: none;
   }
   .btn-secondary:hover {
     background-color: var(--raised);
-    border-color: var(--border-strong);
-  }
-  .btn-secondary:active {
-    transform: scale(0.98);
   }
   .btn-secondary:disabled {
     opacity: 0.45;
     cursor: not-allowed;
-    transform: none;
   }
 
   .card {
     background-color: var(--surface);
     border-radius: var(--radius-card);
-    padding: 1.35rem;
+    padding: 1.25rem;
     border: 1px solid var(--border-hairline);
-    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08), 0 1px 3px rgba(0, 0, 0, 0.05), inset 0 1px 0 rgba(255, 255, 255, 0.07);
     color: var(--ink);
     position: relative;
-    transition: border-color 200ms var(--ease-out-expo), background-color 200ms var(--ease-out-expo), transform 200ms var(--ease-out-expo), box-shadow 200ms var(--ease-out-expo);
+    transition: border-color 160ms var(--ease-out-expo), background-color 160ms var(--ease-out-expo);
   }
 
   .card-hover:hover {
     border-color: var(--border-strong);
-    transform: translateY(-2px);
   }
 
   .icon-badge {
@@ -171,47 +176,39 @@ html.dark {
     border-radius: var(--radius-control);
     background-color: var(--warn-soft);
     color: var(--warn);
-    border: 1px solid rgba(184, 98, 27, 0.2);
-  }
-
-  .card-soft-green {
-    background-color: var(--surface);
-    border-radius: var(--radius-card);
-    padding: 1.25rem;
-    border: 1px solid rgba(27, 107, 70, 0.25);
-  }
-
-  .card-soft-orange {
-    background-color: var(--warn-soft);
-    border-radius: var(--radius-card);
-    padding: 1.25rem;
-    border: 1px solid rgba(184, 98, 27, 0.2);
+    border: 1px solid var(--border-hairline);
   }
 
   .tag {
     display: inline-flex;
     align-items: center;
     gap: 0.35rem;
-    padding: 0.25rem 0.7rem;
+    padding: 0.2rem 0.6rem;
     background-color: var(--raised);
     color: var(--ink-secondary);
     border: 1px solid var(--border-hairline);
     border-radius: 6px;
-    font-size: 0.85rem;
+    font-size: 0.78rem;
     font-weight: 500;
+  }
+
+  .tag-accent {
+    background-color: var(--accent-soft);
+    color: var(--accent);
+    border: 1px solid var(--border-hairline);
   }
 
   .tag-orange {
     background-color: var(--warn-soft);
     color: var(--warn);
-    border: 1px solid rgba(184, 98, 27, 0.2);
+    border: 1px solid var(--border-hairline);
   }
 
   .input-field {
     width: 100%;
     padding: 0.55rem 0.75rem;
-    background-color: var(--surface);
-    border: 1px solid var(--border-strong);
+    background-color: var(--raised);
+    border: 1px solid var(--border-hairline);
     border-radius: var(--radius-control);
     font-size: 0.875rem;
     color: var(--ink);
@@ -220,15 +217,28 @@ html.dark {
   }
   .input-field:focus {
     border-color: var(--accent);
-    box-shadow: 0 0 0 3px rgba(56, 161, 105, 0.16);
+    box-shadow: 0 0 0 3px var(--focus-ring);
   }
 
   .label {
     display: block;
-    font-size: 0.875rem;
+    font-size: 0.8125rem;
     font-weight: 500;
     color: var(--ink-secondary);
-    margin-bottom: 0.4rem;
+    margin-bottom: 0.35rem;
+  }
+
+  .modal-surface {
+    background-color: var(--surface);
+    color: var(--ink);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-panel);
+    box-shadow: 0 18px 40px -12px rgba(10, 15, 25, 0.28);
+  }
+
+  .skeleton {
+    background-color: var(--raised);
+    border-radius: var(--radius-control);
   }
 
   .divider {
@@ -242,65 +252,64 @@ html.dark {
     font-size: 2rem;
     font-weight: 600;
     color: var(--ink);
-    line-height: 1.2;
+    line-height: 1.18;
     letter-spacing: -0.02em;
   }
 
   .page-subtitle {
-    font-size: 1rem;
+    font-size: 0.95rem;
     color: var(--ink-secondary);
     margin-top: 0.3rem;
     font-weight: 400;
   }
 
   .stat-number {
-    font-family: var(--font-heading);
-    font-size: 2.05rem;
+    font-family: var(--font-sans);
+    font-size: 1.9rem;
     font-weight: 600;
     font-variant-numeric: tabular-nums;
     color: var(--ink);
-    line-height: 1.05;
+    line-height: 1.1;
     letter-spacing: -0.02em;
   }
 
   .stat-label {
-    font-size: 0.875rem;
+    font-size: 0.8125rem;
     color: var(--ink-secondary);
     font-weight: 500;
   }
 }
 
-/* Signature subtle entrance & 3D depth tab-switch animations */
+/* Deliberate, fast transitions (< 300ms) */
 .page-enter {
-  animation: pageEnter 420ms cubic-bezier(0.22, 1, 0.36, 1) both;
-  transform-origin: top center;
+  animation: pageEnter 190ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 @keyframes pageEnter {
   from {
     opacity: 0;
-    transform: perspective(1200px) rotateX(1.5deg) translateY(14px) scale(0.99);
+    transform: translateY(6px);
   }
   to {
     opacity: 1;
-    transform: perspective(1200px) rotateX(0deg) translateY(0) scale(1);
+    transform: translateY(0);
   }
 }
 
 .fade-in {
-  animation: enterUp 340ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: enterUp 180ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
-.stagger-1 { animation: enterUp 340ms cubic-bezier(0.22, 1, 0.36, 1) 40ms both; }
-.stagger-2 { animation: enterUp 340ms cubic-bezier(0.22, 1, 0.36, 1) 80ms both; }
-.stagger-3 { animation: enterUp 340ms cubic-bezier(0.22, 1, 0.36, 1) 120ms both; }
-.stagger-4 { animation: enterUp 340ms cubic-bezier(0.22, 1, 0.36, 1) 160ms both; }
-.stagger-5 { animation: enterUp 340ms cubic-bezier(0.22, 1, 0.36, 1) 200ms both; }
+.stagger-1 { animation: enterUp 180ms cubic-bezier(0.22, 1, 0.36, 1) 25ms both; }
+.stagger-2 { animation: enterUp 180ms cubic-bezier(0.22, 1, 0.36, 1) 50ms both; }
+.stagger-3 { animation: enterUp 180ms cubic-bezier(0.22, 1, 0.36, 1) 75ms both; }
+.stagger-4 { animation: enterUp 180ms cubic-bezier(0.22, 1, 0.36, 1) 100ms both; }
+.stagger-5 { animation: enterUp 180ms cubic-bezier(0.22, 1, 0.36, 1) 125ms both; }
 
 @keyframes enterUp {
   from {
     opacity: 0;
-    transform: translateY(8px);
+    transform: translateY(5px);
   }
   to {
     opacity: 1;
@@ -310,17 +319,28 @@ html.dark {
 
 .bar-grow {
   transform-origin: bottom;
-  animation: barGrow 520ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: barGrow 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 @keyframes barGrow {
   from {
-    opacity: 0.3;
-    transform: scaleY(0.15);
+    opacity: 0.4;
+    transform: scaleY(0.25);
   }
   to {
     opacity: 1;
     transform: scaleY(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
   }
 }
 
@@ -337,7 +357,7 @@ html.dark {
   border-radius: 999px;
 }
 
-/* Dark Mode Overrides for hardcoded utility classes & inline colors across legacy pages */
+/* Dark & Theme Token Bridges for legacy utility classes */
 html.dark aside,
 html.dark header,
 html.dark nav.lg\:hidden {
@@ -351,6 +371,7 @@ html.dark .bg-white {
 
 html.dark .bg-slate-50,
 html.dark .bg-slate-50\/40,
+html.dark .bg-slate-50\/50,
 html.dark .bg-slate-50\/70,
 html.dark .bg-slate-100 {
   background-color: var(--raised) !important;
@@ -405,20 +426,16 @@ html.dark .border-emerald-400 {
 
 html.dark .bg-red-50,
 html.dark .hover\:bg-red-50:hover {
-  background-color: rgba(229, 72, 77, 0.16) !important;
+  background-color: var(--danger-soft) !important;
 }
 
 html.dark .text-red-800,
 html.dark .text-red-700,
 html.dark .text-red-600 {
-  color: #f87171 !important;
+  color: var(--danger) !important;
 }
 
 html.dark .border-slate-100,
 html.dark .border-slate-200 {
   border-color: var(--border-hairline) !important;
-}
-
-html.dark input[type="date"]::-webkit-calendar-picker-indicator {
-  filter: invert(1);
 }

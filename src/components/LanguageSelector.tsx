@@ -128,7 +128,7 @@ export default function LanguageSelector() {
             })}
             {filtered.length === 0 && (
               <div className="py-4 text-center text-xs" style={{ color: 'var(--ink-muted)' }}>
-                —
+                Keine Treffer
               </div>
             )}
           </div>

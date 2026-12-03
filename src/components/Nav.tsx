@@ -42,17 +42,17 @@ const navItems: NavItem[] = [
 function BrandMark() {
   return (
     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-      <rect width="24" height="24" rx="6" fill="#1b6b46" />
+      <rect width="24" height="24" rx="6" fill="var(--accent)" />
       <path
         d="M7.5 16.5C7.5 11.5 11 7.5 16.5 7.5C16.5 13 12.5 16.5 7.5 16.5Z"
-        stroke="#ffffff"
+        stroke="#fafbfd"
         strokeWidth="1.75"
         strokeLinecap="round"
         strokeLinejoin="round"
       />
       <path
         d="M7.5 16.5L12.5 11.5"
-        stroke="#ffffff"
+        stroke="#fafbfd"
         strokeWidth="1.75"
         strokeLinecap="round"
       />
@@ -68,6 +68,7 @@ interface NavProps {
   currentUser: string | null;
   onOpenAuth: () => void;
   onOpenAccount: () => void;
+  onOpenPrivacy: () => void;
   onLogout: () => void;
 }
 
@@ -79,6 +80,7 @@ export default function Nav({
   currentUser,
   onOpenAuth,
   onOpenAccount,
+  onOpenPrivacy,
   onLogout,
 }: NavProps) {
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -93,8 +95,8 @@ export default function Nav({
     <>
       {/* Desktop Sidebar */}
       <aside
-        className="hidden lg:flex flex-col fixed left-0 top-0 h-screen w-60 z-40 bg-white border-r transition-colors duration-150"
-        style={{ borderColor: 'rgba(24, 28, 26, 0.08)' }}
+        className="hidden lg:flex flex-col fixed left-0 top-0 h-screen w-60 z-40 border-r transition-colors duration-150"
+        style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border-hairline)' }}
       >
         {/* Brand */}
         <div className="px-4 pt-5 pb-4 flex items-center gap-2.5">
@@ -209,24 +211,35 @@ export default function Nav({
             </button>
           )}
 
-          <button
-            onClick={() => handleNav('about')}
-            className="w-full px-2.5 py-2 rounded-lg text-left transition-colors duration-150 hover:opacity-80"
-          >
-            <div className="text-xs font-medium" style={{ color: 'var(--ink)' }}>
-              Oleh Kivshar · Kl. 10
-            </div>
-            <div className="text-xs mt-0.5 truncate" style={{ color: 'var(--ink-muted)' }}>
-              Einfluss sozialer Medien
-            </div>
-          </button>
+          <div className="flex items-center justify-between px-2.5 pt-1">
+            <button
+              type="button"
+              onClick={() => handleNav('about')}
+              className="text-left transition-colors duration-150 hover:opacity-80 cursor-pointer"
+            >
+              <div className="text-xs font-medium" style={{ color: 'var(--ink)' }}>
+                Oleh Kivshar · Kl. 10
+              </div>
+              <div className="text-[11px]" style={{ color: 'var(--ink-muted)' }}>
+                Projektarbeit
+              </div>
+            </button>
+            <button
+              type="button"
+              onClick={onOpenPrivacy}
+              className="text-[11px] font-medium hover:underline cursor-pointer"
+              style={{ color: 'var(--ink-secondary)' }}
+            >
+              Datenschutz
+            </button>
+          </div>
         </div>
       </aside>
 
       {/* Mobile Top Header */}
       <header
-        className="lg:hidden fixed top-0 left-0 right-0 z-40 px-4 h-14 flex items-center justify-between bg-white border-b"
-        style={{ borderColor: 'rgba(24, 28, 26, 0.08)' }}
+        className="lg:hidden fixed top-0 left-0 right-0 z-40 px-4 h-14 flex items-center justify-between border-b"
+        style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border-hairline)' }}
       >
         <div className="flex items-center gap-2.5">
           <BrandMark />
@@ -240,7 +253,7 @@ export default function Nav({
           <button
             type="button"
             onClick={onToggleDarkMode}
-            className="w-9 h-9 rounded-lg flex items-center justify-center transition-colors hover:bg-[#f0eee8]"
+            className="w-9 h-9 rounded-lg flex items-center justify-center transition-colors hover:bg-[var(--raised)]"
             style={{ color: 'var(--ink-secondary)' }}
             aria-label={darkMode ? 'Tagmodus aktivieren' : 'Nachtmodus aktivieren'}
           >
@@ -248,7 +261,7 @@ export default function Nav({
           </button>
           <button
             onClick={() => setMobileOpen(!mobileOpen)}
-            className="w-9 h-9 rounded-lg flex items-center justify-center transition-colors hover:bg-[#f0eee8]"
+            className="w-9 h-9 rounded-lg flex items-center justify-center transition-colors hover:bg-[var(--raised)]"
             style={{ color: 'var(--ink)' }}
             aria-label="Menü öffnen"
           >
@@ -261,12 +274,12 @@ export default function Nav({
       {mobileOpen && (
         <div
           className="lg:hidden fixed inset-0 z-30 pt-14"
-          style={{ backgroundColor: 'rgba(24, 28, 26, 0.35)' }}
+          style={{ backgroundColor: 'rgba(10, 15, 25, 0.45)' }}
           onClick={() => setMobileOpen(false)}
         >
           <div
-            className="bg-white border-b p-3 space-y-1"
-            style={{ borderColor: 'rgba(24, 28, 26, 0.08)' }}
+            className="border-b p-3 space-y-1"
+            style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border-hairline)' }}
             onClick={(e) => e.stopPropagation()}
           >
             {navItems.map((item) => {
@@ -278,8 +291,8 @@ export default function Nav({
                   onClick={() => handleNav(item.id)}
                   className="w-full h-10 px-3 rounded-lg text-sm font-medium flex items-center gap-2.5 transition-colors"
                   style={{
-                    backgroundColor: isActive ? '#f0eee8' : 'transparent',
-                    color: isActive ? '#181c1a' : '#525954',
+                    backgroundColor: isActive ? 'var(--raised)' : 'transparent',
+                    color: isActive ? 'var(--ink)' : 'var(--ink-secondary)',
                   }}
                 >
                   <Icon size={16} strokeWidth={1.5} />
@@ -287,14 +300,51 @@ export default function Nav({
                 </button>
               );
             })}
+            <div className="pt-2 mt-2 border-t flex items-center justify-between gap-2" style={{ borderColor: 'var(--border-hairline)' }}>
+              {currentUser ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMobileOpen(false);
+                    onOpenAccount();
+                  }}
+                  className="btn-secondary flex-1 justify-start"
+                >
+                  <User size={15} strokeWidth={1.5} />
+                  <span className="truncate">{currentUser}</span>
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMobileOpen(false);
+                    onOpenAuth();
+                  }}
+                  className="btn-primary flex-1"
+                >
+                  <LogIn size={15} strokeWidth={1.5} />
+                  <span>Anmelden</span>
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => {
+                  setMobileOpen(false);
+                  onOpenPrivacy();
+                }}
+                className="btn-secondary"
+              >
+                Datenschutz
+              </button>
+            </div>
           </div>
         </div>
       )}
 
       {/* Mobile Bottom Navigation */}
       <nav
-        className="lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-white border-t px-1"
-        style={{ borderColor: 'rgba(24, 28, 26, 0.08)' }}
+        className="lg:hidden fixed bottom-0 left-0 right-0 z-40 border-t px-1"
+        style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border-hairline)' }}
       >
         <div className="flex justify-around items-center py-1.5">
           {navItems.map((item) => {
@@ -305,7 +355,7 @@ export default function Nav({
                 key={item.id}
                 onClick={() => handleNav(item.id)}
                 className="flex-1 py-1 px-1 flex flex-col items-center gap-1 rounded-lg transition-colors"
-                style={{ color: isActive ? '#1b6b46' : '#727a74' }}
+                style={{ color: isActive ? 'var(--accent)' : 'var(--ink-muted)' }}
               >
                 <Icon size={16} strokeWidth={1.5} />
                 <span className="text-[11px] font-medium">{item.shortLabel}</span>

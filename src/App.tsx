@@ -4,6 +4,7 @@ import LanguageSelector from './components/LanguageSelector';
 import SeasonalMusicPlayer from './components/SeasonalMusicPlayer';
 import AuthModal from './components/AuthModal';
 import AccountModal from './components/AccountModal';
+import PrivacyModal from './components/PrivacyModal';
 import Overview from './pages/Overview';
 import { NavSection, AppState } from './types';
 import { loadState, saveState, fetchServerState, getFreshState } from './storage';
@@ -24,8 +25,14 @@ const DARK_MODE_KEY = 'social-buddy-dark-mode';
 
 function PageFallback() {
   return (
-    <div className="card py-16 text-center text-sm font-semibold" style={{ color: 'var(--ink-secondary)' }}>
-      ...
+    <div className="space-y-4" aria-busy="true" aria-label="Inhalt wird geladen">
+      <div className="skeleton h-8 w-56" />
+      <div className="skeleton h-4 w-80 max-w-full" />
+      <div className="grid grid-cols-1 md:grid-cols-12 gap-4 pt-2">
+        <div className="card md:col-span-5 h-32 skeleton border-0" />
+        <div className="card md:col-span-7 h-32 skeleton border-0" />
+      </div>
+      <div className="card h-56 skeleton border-0" />
     </div>
   );
 }
@@ -55,6 +62,7 @@ export default function App() {
   const [displayName, setDisplayName] = useState<string | null>(getAuthDisplayName);
   const [showAuthModal, setShowAuthModal] = useState(false);
   const [showAccountModal, setShowAccountModal] = useState(false);
+  const [showPrivacyModal, setShowPrivacyModal] = useState(false);
   const [appState, setAppState] = useState<AppState>(() => loadState(getAuthUser()));
 
   useEffect(() => {
@@ -145,7 +153,7 @@ export default function App() {
       case 'eyecare':
         return <EyeCare state={appState} setState={handleSetState} />;
       case 'about':
-        return <About />;
+        return <About onOpenPrivacy={() => setShowPrivacyModal(true)} />;
       default:
         return <Overview state={appState} setState={handleSetState} onNavigate={handleNavigate} />;
     }
@@ -170,6 +178,7 @@ export default function App() {
           }
           onOpenAuth={() => setShowAuthModal(true)}
           onOpenAccount={() => setShowAccountModal(true)}
+          onOpenPrivacy={() => setShowPrivacyModal(true)}
           onLogout={handleLogout}
         />
 
@@ -177,6 +186,10 @@ export default function App() {
           <AuthModal
             onClose={() => setShowAuthModal(false)}
             onSuccess={handleAuthSuccess}
+            onOpenPrivacy={() => {
+              setShowAuthModal(false);
+              setShowPrivacyModal(true);
+            }}
           />
         )}
 
@@ -186,6 +199,10 @@ export default function App() {
             onClose={() => setShowAccountModal(false)}
             onLogout={handleLogout}
           />
+        )}
+
+        {showPrivacyModal && (
+          <PrivacyModal onClose={() => setShowPrivacyModal(false)} />
         )}
 
         {/* Top-right desktop controls: seasonal music + language switcher */}

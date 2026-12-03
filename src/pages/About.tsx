@@ -1,7 +1,11 @@
 import { useState } from 'react';
-import { Sparkles, Shield, Layers, Eye, EyeOff } from 'lucide-react';
+import { Compass, Shield, Layers, Eye, EyeOff } from 'lucide-react';
 import olehPhoto from '../assets/oleh-kivshar.jpg';
 import { useI18n } from '../i18n';
+
+interface AboutProps {
+  onOpenPrivacy?: () => void;
+}
 
 function RevealPortrait() {
   const [revealed, setRevealed] = useState(false);
@@ -11,69 +15,60 @@ function RevealPortrait() {
       type="button"
       onClick={() => setRevealed((r) => !r)}
       className="md:col-span-5 relative min-h-[300px] sm:min-h-[360px] overflow-hidden select-none text-left group cursor-pointer block w-full"
-      style={{ backgroundColor: '#0a0b0a' }}
+      style={{ backgroundColor: '#121721' }}
       aria-label={revealed ? 'Foto verbergen' : 'Foto aufdecken'}
     >
-      {/* Full-color portrait */}
       <img
         src={olehPhoto}
-        alt="Oleh Kivshar – Entwickler von Social Buddy"
-        className="w-full h-full object-cover object-top transition-[transform,opacity] duration-500"
+        alt="Oleh Kivshar, Entwickler von Social Buddy"
+        className="w-full h-full object-cover object-top transition-[transform,opacity] duration-200"
         style={{
           opacity: revealed ? 1 : 0,
-          transform: revealed ? 'scale(1)' : 'scale(1.03)',
+          transform: revealed ? 'scale(1)' : 'scale(1.02)',
           transitionTimingFunction: 'cubic-bezier(0.22, 1, 0.36, 1)',
         }}
       />
 
-      {/* Full black cover before click */}
       <div
-        className="absolute inset-0 flex flex-col items-center justify-center gap-2 transition-opacity duration-300"
+        className="absolute inset-0 flex flex-col items-center justify-center gap-2 transition-opacity duration-200"
         style={{
-          backgroundColor: '#0a0b0a',
+          backgroundColor: '#121721',
           opacity: revealed ? 0 : 1,
           pointerEvents: revealed ? 'none' : 'auto',
         }}
       >
         <div
-          className="w-10 h-10 rounded-full flex items-center justify-center transition-transform duration-200 group-hover:scale-105"
-          style={{ backgroundColor: 'rgba(255, 255, 255, 0.08)', color: '#eceeed' }}
+          className="w-10 h-10 rounded-full flex items-center justify-center"
+          style={{ backgroundColor: 'rgba(250, 251, 253, 0.1)', color: '#edf1f7' }}
         >
           <Eye size={18} strokeWidth={1.5} />
         </div>
-        <span className="text-xs font-medium" style={{ color: '#a4aba6' }}>
+        <span className="text-xs font-medium" style={{ color: '#c5cedb' }}>
           Klicken zum Aufdecken
         </span>
       </div>
 
-      {/* Subtle bottom vignette */}
-      <div
-        className="absolute inset-x-0 bottom-0 h-28 pointer-events-none"
-        style={{
-          background: 'linear-gradient(180deg, transparent 0%, rgba(10, 11, 10, 0.85) 100%)',
-        }}
-      />
-
-      {/* Top-right hide indicator when revealed */}
       {revealed && (
         <span
-          className="absolute top-3 right-3 text-[11px] font-medium px-2.5 py-1 rounded-md flex items-center gap-1.5 backdrop-blur-xs"
+          className="absolute top-3 right-3 text-[11px] font-medium px-2.5 py-1 rounded-md flex items-center gap-1.5"
           style={{
-            backgroundColor: 'rgba(10, 11, 10, 0.65)',
-            color: '#eceeed',
-            border: '1px solid rgba(255, 255, 255, 0.14)',
+            backgroundColor: '#121721',
+            color: '#edf1f7',
+            border: '1px solid rgba(237, 241, 247, 0.18)',
           }}
         >
           <EyeOff size={12} /> Verbergen
         </span>
       )}
 
-      {/* Signature */}
-      <div className="absolute bottom-4 left-4 right-4 pointer-events-none">
-        <div className="text-[11px] font-medium" style={{ color: '#a4aba6' }}>
+      <div
+        className="absolute bottom-0 inset-x-0 px-4 py-3 pointer-events-none"
+        style={{ backgroundColor: 'rgba(18, 23, 33, 0.86)' }}
+      >
+        <div className="text-[11px] font-medium" style={{ color: '#c5cedb' }}>
           Creator & Developer
         </div>
-        <div className="text-white font-semibold text-base tracking-tight">
+        <div className="font-semibold text-base tracking-tight" style={{ color: '#fafbfd' }}>
           Oleh Kivshar
         </div>
       </div>
@@ -81,11 +76,10 @@ function RevealPortrait() {
   );
 }
 
-export default function About() {
+export default function About({ onOpenPrivacy }: AboutProps) {
   const { t } = useI18n();
   return (
     <div className="fade-in space-y-6 pb-8">
-      {/* Page Header */}
       <div>
         <h1 className="page-title">{t('about.title')}</h1>
         <p className="page-subtitle">
@@ -98,7 +92,6 @@ export default function About() {
         <div className="grid grid-cols-1 md:grid-cols-12 items-stretch">
           <RevealPortrait />
 
-          {/* Editorial Copy */}
           <div className="md:col-span-7 p-6 sm:p-8 flex flex-col justify-between space-y-5">
             <div className="space-y-4">
               <span className="tag">Projektarbeit · Klasse 10</span>
@@ -110,28 +103,30 @@ export default function About() {
               <p className="text-sm leading-relaxed" style={{ color: 'var(--ink-secondary)' }}>
                 Social Buddy entstand im Rahmen der Projektarbeit zum Thema{' '}
                 <strong style={{ color: 'var(--ink)' }}>„Einfluss sozialer Medien auf Jugendliche“</strong>.
-                Im Schulalltag zeigt sich oft, dass klassische Verbote oder pauschale Warnungen wenig
-                bewirken. Jugendliche brauchen stattdessen ein ehrliches Werkzeug, mit dem sie ihre
-                eigenen Gewohnheiten selbst beobachten und verstehen können.
+                Im Schulalltag zeigt sich oft, dass pauschale Verbote wenig bewirken. Jugendliche brauchen
+                ein sachliches Werkzeug, mit dem sie ihre eigenen Gewohnheiten selbst beobachten und
+                einordnen können.
               </p>
 
               <p className="text-sm leading-relaxed" style={{ color: 'var(--ink-secondary)' }}>
-                Die Web-App kombiniert tägliches Bildschirmzeit- und Stimmungs-Tracking mit einem
-                10-teiligen Selbstcheck, kompakten Lektionen über Dopamin und Algorithmen sowie
-                praktischen Übungen wie dem Fokus-Timer und der 4-7-8-Atemtechnik. So entsteht
-                Schritt für Schritt ein selbstbestimmter Umgang mit dem Smartphone.
+                Die Web-App verbindet tägliches Bildschirmzeit- und Stimmungs-Tracking mit einem
+                10-teiligen Selbstcheck, Lektionen über Dopamin und Algorithmen sowie praktischen
+                Übungen wie dem Fokus-Timer und der 4-7-8-Atemtechnik.
               </p>
 
               <blockquote
-                className="pl-4 py-1 text-xs sm:text-sm border-l-2"
-                style={{ borderColor: 'var(--accent)', color: 'var(--ink-secondary)' }}
+                className="p-3.5 rounded-lg text-xs sm:text-sm"
+                style={{
+                  backgroundColor: 'var(--raised)',
+                  border: '1px solid var(--border-hairline)',
+                  color: 'var(--ink-secondary)',
+                }}
               >
-                „Technik sollte uns gehören — nicht umgekehrt. Schon ein paar bewusste Minuten am
-                Tag verändern, wie wir uns fühlen und wie viel echte Zeit uns bleibt.“
+                „Schon ein paar bewusste Minuten am Tag verändern, wie wir unser Smartphone nutzen
+                und wie viel echte Zeit für uns bleibt.“
               </blockquote>
             </div>
 
-            {/* Tech Pills */}
             <div
               className="pt-4 border-t flex flex-wrap items-center gap-2"
               style={{ borderColor: 'var(--border-hairline)' }}
@@ -146,45 +141,60 @@ export default function About() {
         </div>
       </div>
 
-      {/* 3 Principles */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <div className="card space-y-2">
-          <div className="w-9 h-9 icon-badge mb-1">
-            <Sparkles size={16} strokeWidth={1.5} />
+      {/* Asymmetric Principles + Privacy Section */}
+      <div className="grid grid-cols-1 md:grid-cols-12 gap-4">
+        <div className="md:col-span-6 card flex flex-col justify-between space-y-4">
+          <div className="space-y-2.5">
+            <div className="w-9 h-9 icon-badge">
+              <Compass size={16} strokeWidth={1.5} />
+            </div>
+            <h3 className="text-base font-semibold" style={{ color: 'var(--ink)' }}>
+              Sachliche Auswertung statt Verbot
+            </h3>
+            <p className="text-sm leading-relaxed" style={{ color: 'var(--ink-secondary)' }}>
+              Neutrale Darstellung deiner Gewohnheiten ohne moralischen Zeigefinger. Du definierst
+              dein eigenes Tagesziel und behältst die Kontrolle über jeden Eintrag.
+            </p>
           </div>
-          <h3 className="text-sm font-semibold" style={{ color: 'var(--ink)' }}>
-            Bewusstsein statt Verbot
-          </h3>
-          <p className="text-xs leading-relaxed" style={{ color: 'var(--ink-secondary)' }}>
-            Neutrale Auswertung deiner Gewohnheiten ohne erhobenen Zeigefinger — du behältst
-            jederzeit die volle Kontrolle über deine Ziele.
-          </p>
+          {onOpenPrivacy && (
+            <div>
+              <button type="button" onClick={onOpenPrivacy} className="btn-secondary">
+                Datenschutz & Datenspeicherung ansehen
+              </button>
+            </div>
+          )}
         </div>
 
-        <div className="card space-y-2">
-          <div className="w-9 h-9 icon-badge mb-1">
-            <Layers size={16} strokeWidth={1.5} />
+        <div className="md:col-span-6 space-y-4">
+          <div className="card flex items-start gap-3.5">
+            <div className="w-9 h-9 icon-badge shrink-0 mt-0.5">
+              <Layers size={16} strokeWidth={1.5} />
+            </div>
+            <div>
+              <h3 className="text-sm font-semibold" style={{ color: 'var(--ink)' }}>
+                Ruhige Gestaltung
+              </h3>
+              <p className="text-xs leading-relaxed mt-1" style={{ color: 'var(--ink-secondary)' }}>
+                Keine blinkenden Ablenkungen, klare Kontraste im Tag- und Nachtmodus und reduzierte
+                Bewegungen für konzentriertes Arbeiten.
+              </p>
+            </div>
           </div>
-          <h3 className="text-sm font-semibold" style={{ color: 'var(--ink)' }}>
-            Ruhige Gestaltung
-          </h3>
-          <p className="text-xs leading-relaxed" style={{ color: 'var(--ink-secondary)' }}>
-            Kein endloses Scrollen, keine blinkenden Ablenkungen und ein augenschonender Nachtmodus
-            für klare Konzentration.
-          </p>
-        </div>
 
-        <div className="card space-y-2">
-          <div className="w-9 h-9 icon-badge-orange mb-1">
-            <Shield size={16} strokeWidth={1.5} />
+          <div className="card flex items-start gap-3.5">
+            <div className="w-9 h-9 icon-badge-orange shrink-0 mt-0.5">
+              <Shield size={16} strokeWidth={1.5} />
+            </div>
+            <div>
+              <h3 className="text-sm font-semibold" style={{ color: 'var(--ink)' }}>
+                Kontogebundene Speicherung
+              </h3>
+              <p className="text-xs leading-relaxed mt-1" style={{ color: 'var(--ink-secondary)' }}>
+                Einträge werden erst nach der Anmeldung getrennt pro Konto gespeichert und nicht an
+                Werbenetzwerke weitergegeben.
+              </p>
+            </div>
           </div>
-          <h3 className="text-sm font-semibold" style={{ color: 'var(--ink)' }}>
-            100 % Lokal & Privat
-          </h3>
-          <p className="text-xs leading-relaxed" style={{ color: 'var(--ink-secondary)' }}>
-            Deine Einträge, Notizen, Chats und Check-Ergebnisse bleiben sicher direkt im Browser
-            gespeichert und werden nicht verkauft.
-          </p>
         </div>
       </div>
     </div>

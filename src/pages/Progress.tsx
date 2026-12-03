@@ -2,7 +2,7 @@ import { useState } from 'react';
 import {
   Plus,
   Trash2,
-  Sparkles,
+  CheckCircle2,
   Info,
   ArrowDownRight,
   ArrowUpRight,
@@ -88,8 +88,9 @@ const CustomTooltip = ({ active, payload, label }: any) => {
 
   return (
     <div
-      className="rounded-xl p-3.5 shadow-md border bg-white"
+      className="rounded-xl p-3.5 border"
       style={{
+        backgroundColor: 'var(--surface)',
         borderColor: 'var(--border-strong)',
         minWidth: '200px',
       }}
@@ -111,7 +112,7 @@ const CustomTooltip = ({ active, payload, label }: any) => {
 
         <div className="flex items-center justify-between gap-3 text-xs">
           <div className="flex items-center gap-2">
-            <span className="w-2 h-2 rounded-full" style={{ backgroundColor: '#b8621b' }} />
+            <span className="w-2 h-2 rounded-full" style={{ backgroundColor: 'var(--warn)' }} />
             <span style={{ color: 'var(--ink-secondary)' }}>Wohlbefinden</span>
           </div>
           <span className="font-medium tabular-nums" style={{ color: 'var(--warn)' }}>
@@ -215,7 +216,7 @@ export default function Progress({ state, setState }: ProgressProps) {
             borderColor: 'var(--accent)',
           }}
         >
-          <Sparkles size={16} /> {savedMsg}
+          <CheckCircle2 size={16} /> {savedMsg}
         </div>
       )}
 
@@ -232,24 +233,24 @@ export default function Progress({ state, setState }: ProgressProps) {
         />
       )}
 
-      {/* Top Statistic Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+      {/* Top Statistic Cards (Asymmetric editorial proportions) */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
         {/* Stat 1: Avg Screen Time */}
-        <div className="card card-hover">
+        <div className="card lg:col-span-5">
           <div className="flex items-center justify-between mb-3">
             <span className="stat-label">{t('progress.avgScreen')}</span>
             <div className="w-10 h-10 icon-badge">
               <RealisticClockIcon size={22} />
             </div>
           </div>
-          <div className="stat-number">{avgS ? formatHoursMinutes(avgS) : '—'}</div>
+          <div className="stat-number">{avgS ? formatHoursMinutes(avgS) : '–'}</div>
           <div className="text-xs mt-1 font-medium" style={{ color: 'var(--ink-secondary)' }}>
             Durchschnitt der letzten 7 Tage
           </div>
         </div>
 
         {/* Stat 2: Avg Wellbeing */}
-        <div className="card card-hover">
+        <div className="card lg:col-span-4">
           <div className="flex items-center justify-between mb-3">
             <span className="stat-label">{t('progress.avgWellbeing')}</span>
             <div className="w-10 h-10 icon-badge-orange">
@@ -257,16 +258,16 @@ export default function Progress({ state, setState }: ProgressProps) {
             </div>
           </div>
           <div className="stat-number" style={{ color: 'var(--warn)' }}>
-            {avgW ? `${avgW.toFixed(1)} / 5` : '—'}
+            {avgW ? `${avgW.toFixed(1)} / 5` : '–'}
           </div>
           <div className="text-xs mt-1 font-medium flex items-center gap-1.5" style={{ color: 'var(--ink-secondary)' }}>
             <RealisticMoodFace level={Math.round(avgW) || 4} size={15} />
-            <span>Auf Skala von 1 (schlecht) bis 5 (sehr gut)</span>
+            <span>Auf Skala von 1 bis 5</span>
           </div>
         </div>
 
         {/* Stat 3: Change to previous week */}
-        <div className="card card-hover">
+        <div className="card lg:col-span-3">
           <div className="flex items-center justify-between mb-3">
             <span className="stat-label">{t('progress.weekChange')}</span>
             <div
@@ -321,7 +322,7 @@ export default function Progress({ state, setState }: ProgressProps) {
             step={15}
             value={goalMinutes}
             onChange={(e) => handleGoalChange(Number(e.target.value))}
-            className="w-full accent-emerald-600 cursor-pointer"
+            className="w-full accent-[var(--accent)] cursor-pointer"
             aria-label="Tagesziel in Minuten"
           />
         </div>
@@ -377,7 +378,7 @@ export default function Progress({ state, setState }: ProgressProps) {
             <span
               className="w-3.5 h-3.5 rounded-md"
               style={{
-                background: 'linear-gradient(180deg, #28B85C 0%, #194B35 100%)',
+                backgroundColor: 'var(--accent)',
               }}
             />
             <span className="font-semibold" style={{ color: 'var(--ink)' }}>
@@ -386,7 +387,7 @@ export default function Progress({ state, setState }: ProgressProps) {
           </div>
 
           <div className="flex items-center gap-2">
-            <span className="w-3.5 h-1 rounded-full" style={{ backgroundColor: '#F2A36B' }} />
+            <span className="w-3.5 h-1 rounded-full" style={{ backgroundColor: 'var(--warn)' }} />
             <span className="font-semibold" style={{ color: 'var(--warn)' }}>
               Wohlbefinden (Skala 1–5)
             </span>
@@ -431,7 +432,7 @@ export default function Progress({ state, setState }: ProgressProps) {
                   orientation="right"
                   domain={[0, 5]}
                   ticks={[1, 2, 3, 4, 5]}
-                  tick={{ fontSize: 11, fill: '#b8621b', fontWeight: 500 }}
+                  tick={{ fontSize: 11, fill: 'var(--warn)', fontWeight: 500 }}
                   axisLine={false}
                   tickLine={false}
                   tickFormatter={(val) => `${val}`}
@@ -460,11 +461,11 @@ export default function Progress({ state, setState }: ProgressProps) {
                   yAxisId="screen"
                   dataKey="screenTime"
                   name="Bildschirmzeit"
-                  fill="#1b6b46"
+                  fill="var(--accent)"
                   radius={[6, 6, 2, 2]}
                   maxBarSize={40}
                   isAnimationActive={true}
-                  animationDuration={650}
+                  animationDuration={220}
                   animationEasing="ease-out"
                 />
                 <Line
@@ -472,7 +473,7 @@ export default function Progress({ state, setState }: ProgressProps) {
                   type="monotone"
                   dataKey="wellbeing"
                   name="Wohlbefinden"
-                  stroke="#b8621b"
+                  stroke="var(--warn)"
                   strokeWidth={2.5}
                   isAnimationActive={true}
                   animationDuration={750}
@@ -588,7 +589,7 @@ export default function Progress({ state, setState }: ProgressProps) {
           style={{ backgroundColor: 'var(--raised)', borderColor: 'var(--border-hairline)', color: 'var(--ink-secondary)' }}
         >
           <Info size={15} className="flex-shrink-0" style={{ color: 'var(--accent)' }} />
-          <span>Neutrale Darstellung — entscheidend sind Inhalt, Zweck und eigenes Befinden.</span>
+          <span>Neutrale Darstellung: entscheidend sind Inhalt, Zweck und eigenes Befinden.</span>
         </div>
       </div>
 
@@ -615,7 +616,7 @@ export default function Progress({ state, setState }: ProgressProps) {
             {[...state.entries].reverse().map((entry) => (
               <div
                 key={entry.id}
-                className="flex items-center justify-between gap-3 p-3.5 rounded-2xl border transition-all hover:border-emerald-300"
+                className="flex items-center justify-between gap-3 p-3.5 rounded-xl border transition-colors"
                 style={{
                   backgroundColor: 'var(--surface)',
                   borderColor: 'var(--border-hairline)',
@@ -666,7 +667,8 @@ export default function Progress({ state, setState }: ProgressProps) {
                       setShowForm(true);
                       window.scrollTo({ top: 0, behavior: 'smooth' });
                     }}
-                    className="p-2 rounded-xl transition-colors hover:bg-emerald-50 text-emerald-800"
+                    className="p-2 rounded-lg transition-colors hover:bg-[var(--raised)]"
+                    style={{ color: 'var(--ink-secondary)' }}
                     title="Eintrag bearbeiten"
                     aria-label="Eintrag bearbeiten"
                   >
@@ -674,7 +676,8 @@ export default function Progress({ state, setState }: ProgressProps) {
                   </button>
                   <button
                     onClick={() => handleDelete(entry.id)}
-                    className="p-2 rounded-xl transition-colors hover:bg-red-50 text-emerald-800 hover:text-red-600"
+                    className="p-2 rounded-lg transition-colors hover:bg-[var(--danger-soft)]"
+                    style={{ color: 'var(--ink-secondary)' }}
                     title="Eintrag löschen"
                     aria-label="Eintrag löschen"
                   >

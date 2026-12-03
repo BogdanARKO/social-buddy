@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { Send, User, RefreshCw, Copy, Check, Sparkles } from 'lucide-react';
+import { Send, User, RefreshCw, Copy, Check, SlidersHorizontal } from 'lucide-react';
 import { RealisticBotIcon } from '../components/RealisticIcons';
 import { AppState, ChatMessage } from '../types';
 import { useI18n } from '../i18n';
@@ -356,7 +356,7 @@ export default function Assistant({ state }: AssistantProps) {
         >
           <div>
             <div className="flex items-center gap-1.5 text-sm font-semibold" style={{ color: 'var(--ink)' }}>
-              <Sparkles size={14} style={{ color: 'var(--accent)' }} />
+              <SlidersHorizontal size={14} style={{ color: 'var(--accent)' }} />
               <span>{t('assistant.contextTitle')}</span>
             </div>
             <div className="text-xs mt-0.5" style={{ color: 'var(--ink-secondary)' }}>
@@ -381,25 +381,25 @@ export default function Assistant({ state }: AssistantProps) {
         style={{ minHeight: '440px', height: '520px' }}
       >
         {/* Chat Message List */}
-        <div className="flex-1 overflow-y-auto p-4 sm:p-5 space-y-4 bg-slate-50/40">
+        <div
+          className="flex-1 overflow-y-auto p-4 sm:p-5 space-y-4"
+          style={{ backgroundColor: 'var(--bg)' }}
+        >
           {messages.map((msg) => (
             <MessageBubble key={msg.id} msg={msg} />
           ))}
 
           {loading && (
-            <div className="flex gap-3">
+            <div className="flex gap-3" aria-live="polite" aria-label="Antwort wird erstellt">
               <div className="w-9 h-9 icon-badge flex-shrink-0">
                 <RealisticBotIcon size={22} />
               </div>
               <div
-                className="rounded-2xl rounded-tl-xs px-4 py-3 bg-white border"
-                style={{ borderColor: 'var(--border-hairline)' }}
+                className="rounded-xl px-4 py-3 border space-y-2 w-48"
+                style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border-hairline)' }}
               >
-                <div className="flex items-center gap-1.5 py-1">
-                  <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-                  <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse delay-75" />
-                  <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse delay-150" />
-                </div>
+                <div className="skeleton h-2.5 w-36" />
+                <div className="skeleton h-2.5 w-24" />
               </div>
             </div>
           )}
@@ -407,7 +407,7 @@ export default function Assistant({ state }: AssistantProps) {
         </div>
 
         {/* Input Form Bar */}
-        <div className="p-3 sm:p-4 bg-white border-t" style={{ borderColor: 'var(--border-hairline)' }}>
+        <div className="p-3 sm:p-4 border-t" style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border-hairline)' }}>
           <form
             className="flex gap-2"
             onSubmit={(e) => {
@@ -426,8 +426,7 @@ export default function Assistant({ state }: AssistantProps) {
             <button
               type="submit"
               disabled={!input.trim() || loading}
-              className="btn-primary px-4 py-2.5 rounded-xl disabled:opacity-40"
-              style={{ borderRadius: '14px' }}
+              className="btn-primary px-4 disabled:opacity-40"
               aria-label="Nachricht senden"
             >
               <Send size={16} />

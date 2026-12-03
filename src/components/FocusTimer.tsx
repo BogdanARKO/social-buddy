@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
-import { Play, Pause, RotateCcw, Volume2, VolumeX, Wind, Timer, Sparkles } from 'lucide-react';
+import { Play, Pause, RotateCcw, Volume2, VolumeX, Wind, Timer, CheckCircle2 } from 'lucide-react';
 import { useI18n } from '../i18n';
 
 interface FocusTimerProps {
@@ -194,7 +194,7 @@ export default function FocusTimer({ sessionsCompleted, onSessionComplete }: Foc
                   cy="70"
                   r={radius}
                   fill="none"
-                  stroke="#eae8e1"
+                  stroke="var(--raised)"
                   strokeWidth="8"
                 />
                 <circle
@@ -202,12 +202,12 @@ export default function FocusTimer({ sessionsCompleted, onSessionComplete }: Foc
                   cy="70"
                   r={radius}
                   fill="none"
-                  stroke="#1b6b46"
+                  stroke="var(--accent)"
                   strokeWidth="8"
                   strokeLinecap="round"
                   strokeDasharray={circumference}
                   strokeDashoffset={dashOffset}
-                  style={{ transition: 'stroke-dashoffset 0.5s linear' }}
+                  style={{ transition: 'stroke-dashoffset 220ms linear' }}
                 />
               </svg>
               <div className="absolute inset-0 flex flex-col items-center justify-center">
@@ -233,8 +233,8 @@ export default function FocusTimer({ sessionsCompleted, onSessionComplete }: Foc
                     onClick={() => handleSelectPreset(p.minutes)}
                     className="p-2.5 rounded-lg border text-left transition-colors duration-150"
                     style={{
-                      backgroundColor: active ? 'var(--raised)' : 'var(--surface)',
-                      borderColor: active ? 'rgba(27, 107, 70, 0.35)' : 'rgba(24, 28, 26, 0.08)',
+                      backgroundColor: active ? 'var(--accent-soft)' : 'var(--surface)',
+                      borderColor: active ? 'var(--accent)' : 'var(--border-hairline)',
                     }}
                   >
                     <div className="text-xs font-medium" style={{ color: 'var(--ink)' }}>
@@ -251,9 +251,9 @@ export default function FocusTimer({ sessionsCompleted, onSessionComplete }: Foc
             {justFinished && (
               <div
                 className="rounded-lg px-3.5 py-2 text-xs font-medium flex items-center gap-2 border"
-                style={{ backgroundColor: 'var(--accent-soft)', borderColor: 'rgba(27, 107, 70, 0.2)', color: 'var(--accent)' }}
+                style={{ backgroundColor: 'var(--accent-soft)', borderColor: 'var(--border-strong)', color: 'var(--accent)' }}
               >
-                <Sparkles size={14} strokeWidth={1.5} /> Bewusste Auszeit abgeschlossen.
+                <CheckCircle2 size={14} strokeWidth={1.5} /> Bewusste Auszeit abgeschlossen.
               </div>
             )}
 

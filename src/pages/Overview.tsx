@@ -8,7 +8,7 @@ import {
   Target,
   Brain,
   Wind,
-  Sparkles,
+  Award,
   ClipboardCheck,
   BookOpen,
   HeartHandshake,
@@ -67,7 +67,7 @@ const ACHIEVEMENT_ICONS: Record<string, React.ComponentType<{ size?: number; str
   'goal-master': Target,
   'knowledge-seeker': Brain,
   'mindful-mind': Wind,
-  'self-aware': Sparkles,
+  'self-aware': Award,
 };
 
 function WeekOverviewChart({
@@ -123,37 +123,37 @@ function WeekOverviewChart({
             <div key={dateStr} className="flex-1 flex flex-col items-center gap-2 group relative">
               {entry && (
                 <div
-                  className="opacity-0 group-hover:opacity-100 transition-opacity duration-150 absolute -top-8 bg-white border px-2 py-0.5 rounded-md shadow-xs pointer-events-none text-[11px] font-medium whitespace-nowrap z-10 tabular-nums"
-                  style={{ borderColor: 'var(--border-strong)', color: 'var(--ink)' }}
+                  className="opacity-0 group-hover:opacity-100 transition-opacity duration-150 absolute -top-8 border px-2 py-0.5 rounded-md pointer-events-none text-[11px] font-medium whitespace-nowrap z-10 tabular-nums"
+                  style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border-strong)', color: 'var(--ink)' }}
                 >
                   {entry.screenTimeHours}h {String(entry.screenTimeMinutes).padStart(2, '0')}m
                 </div>
               )}
 
               <div className="text-[11px] font-medium tabular-nums" style={{ color: 'var(--ink-muted)' }}>
-                {entry ? `${entry.wellbeing}/5` : '—'}
+                {entry ? `${entry.wellbeing}/5` : '–'}
               </div>
 
               <div
-                className="w-full bar-grow transition-[height,background-color] duration-300"
+                className="w-full bar-grow transition-[height,background-color] duration-200"
                 style={{
                   height: `${barHeight}px`,
-                  animationDelay: `${days.findIndex((x) => x.dateStr === dateStr) * 45}ms`,
+                  animationDelay: `${days.findIndex((x) => x.dateStr === dateStr) * 25}ms`,
                   borderRadius: '6px 6px 2px 2px',
                   backgroundColor: !entry
                     ? 'var(--raised)'
                     : isToday
                       ? 'var(--accent)'
                       : overGoal
-                        ? '#d9a06c'
-                        : '#8ba393',
+                        ? 'var(--warn)'
+                        : 'var(--ink-muted)',
                 }}
               />
 
               <span
                 className="text-xs"
                 style={{
-                  color: isToday ? 'var(--ink)' : '#727a74',
+                  color: isToday ? 'var(--ink)' : 'var(--ink-muted)',
                   fontWeight: isToday ? 600 : 400,
                 }}
               >
@@ -232,7 +232,7 @@ export default function Overview({ state, setState, onNavigate }: OverviewProps)
           style={{
             backgroundColor: 'var(--accent-soft)',
             color: 'var(--accent)',
-            borderColor: 'rgba(27, 107, 70, 0.2)',
+            borderColor: 'var(--border-strong)',
           }}
         >
           <Check size={16} strokeWidth={1.75} />
@@ -260,7 +260,7 @@ export default function Overview({ state, setState, onNavigate }: OverviewProps)
               <div className="text-xs mt-2 flex items-center gap-1.5" style={{ color: 'var(--ink-secondary)' }}>
                 <span
                   className="w-1.5 h-1.5 rounded-full flex-shrink-0"
-                  style={{ backgroundColor: withinGoal ? '#1b6b46' : '#b8621b' }}
+                  style={{ backgroundColor: withinGoal ? 'var(--accent)' : 'var(--warn)' }}
                 />
                 <span>
                   {withinGoal
@@ -271,7 +271,7 @@ export default function Overview({ state, setState, onNavigate }: OverviewProps)
             </>
           ) : (
             <>
-              <div className="stat-number" style={{ color: 'var(--ink-muted)' }}>—</div>
+              <div className="stat-number" style={{ color: 'var(--ink-muted)' }}>–</div>
               <button
                 onClick={() => setShowForm(true)}
                 className="text-xs font-medium mt-2 hover:underline"
@@ -299,7 +299,7 @@ export default function Overview({ state, setState, onNavigate }: OverviewProps)
             </>
           ) : (
             <>
-              <div className="stat-number" style={{ color: 'var(--ink-muted)' }}>—</div>
+              <div className="stat-number" style={{ color: 'var(--ink-muted)' }}>–</div>
               <div className="text-xs mt-2" style={{ color: 'var(--ink-muted)' }}>
                 Nach Eintrag sichtbar
               </div>
@@ -317,9 +317,9 @@ export default function Overview({ state, setState, onNavigate }: OverviewProps)
 
         <div className="card">
           <div className="stat-label mb-2">{t('overview.avg7')}</div>
-          <div className="stat-number">{avgScreen ? formatHoursMinutes(avgScreen) : '—'}</div>
+          <div className="stat-number">{avgScreen ? formatHoursMinutes(avgScreen) : '–'}</div>
           <div className="text-xs mt-2 tabular-nums" style={{ color: 'var(--ink-secondary)' }}>
-            Wohlbefinden {avgWellbeing ? `${avgWellbeing.toFixed(1)}/5` : '—'}
+            Wohlbefinden {avgWellbeing ? `${avgWellbeing.toFixed(1)}/5` : '–'}
           </div>
         </div>
       </div>
@@ -359,11 +359,11 @@ export default function Overview({ state, setState, onNavigate }: OverviewProps)
             <span>Heute</span>
           </div>
           <div className="flex items-center gap-1.5">
-            <span className="w-2 h-2 rounded-full" style={{ backgroundColor: '#b9c6bd' }} />
+            <span className="w-2 h-2 rounded-full" style={{ backgroundColor: 'var(--ink-muted)' }} />
             <span>Im Ziel</span>
           </div>
           <div className="flex items-center gap-1.5">
-            <span className="w-2 h-2 rounded-full" style={{ backgroundColor: '#d9a06c' }} />
+            <span className="w-2 h-2 rounded-full" style={{ backgroundColor: 'var(--warn)' }} />
             <span>Über Ziel</span>
           </div>
         </div>
@@ -395,7 +395,7 @@ export default function Overview({ state, setState, onNavigate }: OverviewProps)
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
           {achievements.map((ach) => {
-            const Icon = ACHIEVEMENT_ICONS[ach.id] ?? Sparkles;
+            const Icon = ACHIEVEMENT_ICONS[ach.id] ?? Award;
             return (
               <div
                 key={ach.id}
@@ -456,7 +456,7 @@ export default function Overview({ state, setState, onNavigate }: OverviewProps)
         <div className="lg:col-span-5 card space-y-1 p-2">
           <button
             onClick={() => onNavigate('selfcheck')}
-            className="w-full px-3 py-2.5 rounded-lg text-left flex items-center gap-2.5 hover:bg-[#f0eee8] transition-colors"
+            className="w-full px-3 py-2.5 rounded-lg text-left flex items-center gap-2.5 hover:bg-[var(--raised)] transition-colors"
           >
             <ClipboardCheck size={16} strokeWidth={1.5} style={{ color: 'var(--ink-secondary)' }} />
             <div className="flex-1 min-w-0">
@@ -468,7 +468,7 @@ export default function Overview({ state, setState, onNavigate }: OverviewProps)
 
           <button
             onClick={() => onNavigate('learn')}
-            className="w-full px-3 py-2.5 rounded-lg text-left flex items-center gap-2.5 hover:bg-[#f0eee8] transition-colors"
+            className="w-full px-3 py-2.5 rounded-lg text-left flex items-center gap-2.5 hover:bg-[var(--raised)] transition-colors"
           >
             <BookOpen size={16} strokeWidth={1.5} style={{ color: 'var(--ink-secondary)' }} />
             <div className="flex-1 min-w-0">
@@ -480,7 +480,7 @@ export default function Overview({ state, setState, onNavigate }: OverviewProps)
 
           <button
             onClick={() => onNavigate('help')}
-            className="w-full px-3 py-2.5 rounded-lg text-left flex items-center gap-2.5 hover:bg-[#f0eee8] transition-colors"
+            className="w-full px-3 py-2.5 rounded-lg text-left flex items-center gap-2.5 hover:bg-[var(--raised)] transition-colors"
           >
             <HeartHandshake size={16} strokeWidth={1.5} style={{ color: 'var(--ink-secondary)' }} />
             <div className="flex-1 min-w-0">

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ChevronRight, ChevronLeft, AlertCircle, RotateCcw, Sparkles } from 'lucide-react';
+import { ChevronRight, ChevronLeft, AlertCircle, RotateCcw, Lightbulb } from 'lucide-react';
 import { RealisticSelfCheckIcon, RealisticTrophyIcon } from '../components/RealisticIcons';
 import {
   RadarChart, PolarGrid, PolarAngleAxis, Radar, ResponsiveContainer, PolarRadiusAxis
@@ -234,7 +234,7 @@ export default function SelfCheck({ state, setState }: SelfCheckProps) {
               color: 'var(--ink)',
             }}
           >
-            <AlertCircle size={18} className="flex-shrink-0 mt-0.5 text-emerald-600" />
+            <AlertCircle size={18} className="flex-shrink-0 mt-0.5" style={{ color: 'var(--accent)' }} />
             <div>
               <strong className="block mb-0.5">Wissenschaftliche Einordnung & Vertraulichkeit:</strong>
               Dieser Selbstcheck ist ein pädagogisches Reflexionsinstrument für die Projektarbeit.
@@ -297,12 +297,12 @@ export default function SelfCheck({ state, setState }: SelfCheckProps) {
           </div>
 
           {/* Progress Bar */}
-          <div className="h-2 rounded-full overflow-hidden bg-slate-200/70">
+          <div className="h-2 rounded-full overflow-hidden" style={{ backgroundColor: 'var(--raised)' }}>
             <div
-              className="h-full rounded-full transition-all duration-300"
+              className="h-full rounded-full transition-[width] duration-200"
               style={{
                 width: `${progressPercent}%`,
-                background: 'linear-gradient(90deg, #91E6AD 0%, #28B85C 100%)',
+                backgroundColor: 'var(--accent)',
               }}
             />
           </div>
@@ -327,13 +327,11 @@ export default function SelfCheck({ state, setState }: SelfCheckProps) {
                   key={opt.label}
                   type="button"
                   onClick={() => handleSelectOption(opt.score)}
-                  className="w-full text-left px-4 py-3.5 rounded-2xl text-sm font-semibold transition-all border flex items-center justify-between group"
+                  className="w-full text-left px-4 py-3.5 rounded-xl text-sm font-semibold transition-colors border flex items-center justify-between"
                   style={{
                     backgroundColor: isSelected ? 'var(--accent-soft)' : 'var(--surface)',
                     borderColor: isSelected ? 'var(--accent)' : 'var(--border-hairline)',
-                    color: isSelected ? 'var(--ink)' : 'var(--ink)',
-                    boxShadow: isSelected ? '0 4px 14px rgba(40, 184, 92, 0.15)' : 'none',
-                    transform: isSelected ? 'translateX(4px)' : 'none',
+                    color: 'var(--ink)',
                   }}
                 >
                   <div className="flex items-center gap-3">
@@ -341,7 +339,7 @@ export default function SelfCheck({ state, setState }: SelfCheckProps) {
                       className="w-6 h-6 rounded-lg flex items-center justify-center text-xs font-bold"
                       style={{
                         backgroundColor: isSelected ? 'var(--accent)' : 'var(--raised)',
-                        color: isSelected ? '#ffffff' : 'var(--ink)',
+                        color: isSelected ? '#fafbfd' : 'var(--ink)',
                       }}
                     >
                       {['A', 'B', 'C', 'D', 'E'][optIdx]}
@@ -350,13 +348,13 @@ export default function SelfCheck({ state, setState }: SelfCheckProps) {
                   </div>
 
                   <div
-                    className="w-4 h-4 rounded-full border-2 transition-all flex items-center justify-center"
+                    className="w-4 h-4 rounded-full border-2 transition-colors flex items-center justify-center"
                     style={{
-                      borderColor: isSelected ? 'var(--accent)' : '#C8E6CF',
+                      borderColor: isSelected ? 'var(--accent)' : 'var(--border-strong)',
                       backgroundColor: isSelected ? 'var(--accent)' : 'transparent',
                     }}
                   >
-                    {isSelected && <span className="w-1.5 h-1.5 rounded-full bg-white" />}
+                    {isSelected && <span className="w-1.5 h-1.5 rounded-full" style={{ backgroundColor: '#fafbfd' }} />}
                   </div>
                 </button>
               );
@@ -444,7 +442,7 @@ export default function SelfCheck({ state, setState }: SelfCheckProps) {
         <div className="w-full" style={{ height: 300 }}>
           <ResponsiveContainer width="100%" height="100%">
             <RadarChart data={radarData} margin={{ top: 10, right: 30, bottom: 10, left: 30 }}>
-              <PolarGrid stroke="#D4EFE0" />
+              <PolarGrid stroke="var(--border-hairline)" />
               <PolarAngleAxis
                 dataKey="dimension"
                 tick={{ fontSize: 11, fill: 'var(--ink)', fontWeight: 600 }}
@@ -453,10 +451,10 @@ export default function SelfCheck({ state, setState }: SelfCheckProps) {
               <Radar
                 name="Score"
                 dataKey="score"
-                stroke="#28B85C"
-                fill="#28B85C"
-                fillOpacity={0.25}
-                strokeWidth={2.5}
+                stroke="var(--accent)"
+                fill="var(--accent)"
+                fillOpacity={0.22}
+                strokeWidth={2}
               />
             </RadarChart>
           </ResponsiveContainer>
@@ -470,7 +468,7 @@ export default function SelfCheck({ state, setState }: SelfCheckProps) {
       {/* Recommendations Card */}
       <div className="card">
         <div className="flex items-center gap-2 mb-4">
-          <Sparkles size={18} style={{ color: 'var(--accent)' }} />
+          <Lightbulb size={18} style={{ color: 'var(--accent)' }} />
           <h3 className="text-base font-bold" style={{ color: 'var(--ink)' }}>
             Empfehlungen für deinen Schulalltag
           </h3>

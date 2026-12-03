@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import {
-  ChevronRight, ChevronLeft, Check, BookOpen, Brain, Sparkles,
+  ChevronRight, ChevronLeft, Check, BookOpen, Brain, Lightbulb,
   CheckCircle2, XCircle, Zap
 } from 'lucide-react';
 import { RealisticTrophyIcon } from '../components/RealisticIcons';
@@ -527,8 +527,8 @@ export default function Learn({ state, setState }: LearnProps) {
                       color: 'var(--ink)',
                     }}
                   >
-                    <div className="flex items-center gap-2 font-bold mb-1 text-emerald-800">
-                      <Sparkles size={16} />
+                    <div className="flex items-center gap-2 font-bold mb-1" style={{ color: 'var(--accent)' }}>
+                      <Lightbulb size={16} />
                       <span>Fakten-Check</span>
                     </div>
                     {sec.content}
@@ -718,14 +718,17 @@ export default function Learn({ state, setState }: LearnProps) {
         </div>
 
         <div className="card py-2.5 px-4 self-start sm:self-auto flex items-center gap-3">
-          <div className="w-9 h-9 rounded-xl flex items-center justify-center bg-emerald-100 text-emerald-800 font-extrabold text-sm">
+          <div
+            className="w-9 h-9 rounded-lg flex items-center justify-center font-bold text-sm tabular-nums"
+            style={{ backgroundColor: 'var(--accent-soft)', color: 'var(--accent)' }}
+          >
             {completedCount}/{LESSONS.length}
           </div>
           <div>
             <div className="text-xs font-bold" style={{ color: 'var(--ink)' }}>
               Fortschritt
             </div>
-            <div className="text-[11px] text-slate-500">{progressPct}% abgeschlossen</div>
+            <div className="text-[11px]" style={{ color: 'var(--ink-secondary)' }}>{progressPct}% abgeschlossen</div>
           </div>
         </div>
       </div>
@@ -736,12 +739,12 @@ export default function Learn({ state, setState }: LearnProps) {
           <span>Lernfortschritt</span>
           <span>{completedCount} von {LESSONS.length} Lektionen abgeschlossen</span>
         </div>
-        <div className="h-2 rounded-full overflow-hidden bg-slate-100">
+        <div className="h-2 rounded-full overflow-hidden" style={{ backgroundColor: 'var(--raised)' }}>
           <div
-            className="h-full rounded-full transition-all duration-500"
+            className="h-full rounded-full transition-[width] duration-200"
             style={{
               width: `${progressPct}%`,
-              background: 'linear-gradient(90deg, #91E6AD 0%, #28B85C 100%)',
+              backgroundColor: 'var(--accent)',
             }}
           />
         </div>
@@ -757,45 +760,44 @@ export default function Learn({ state, setState }: LearnProps) {
             <div
               key={lesson.id}
               onClick={() => handleOpenLesson(lesson.id)}
-              className="card card-hover cursor-pointer p-4 sm:p-5 flex items-center justify-between gap-4 group"
+              className="card card-hover cursor-pointer p-4 sm:p-5 flex items-center justify-between gap-4"
             >
               <div className="flex items-center gap-4 flex-1 min-w-0">
                 {/* Index / Status Icon */}
                 <div
-                  className="w-11 h-11 rounded-2xl flex items-center justify-center flex-shrink-0 font-extrabold text-sm transition-transform group-hover:scale-105"
+                  className="w-11 h-11 rounded-xl flex items-center justify-center flex-shrink-0 font-bold text-sm"
                   style={{
                     backgroundColor: isDone ? 'var(--accent-soft)' : 'var(--raised)',
-                    color: isDone ? 'var(--ink)' : 'var(--ink-secondary)',
+                    color: isDone ? 'var(--accent)' : 'var(--ink-secondary)',
                     border: isDone ? '1px solid var(--accent)' : '1px solid var(--border-hairline)',
                   }}
                 >
-                  {isDone ? <Check size={20} className="text-emerald-700" strokeWidth={3} /> : idx + 1}
+                  {isDone ? <Check size={18} strokeWidth={2.5} /> : idx + 1}
                 </div>
 
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-2 flex-wrap mb-1">
                     <span className="tag text-[10px]">{lesson.tag}</span>
-                    <span className="text-[11px] font-medium text-slate-400">· {lesson.readTime}</span>
+                    <span className="text-[11px] font-medium" style={{ color: 'var(--ink-muted)' }}>· {lesson.readTime}</span>
                     {passed && (
-                      <span className="tag text-[10px] bg-emerald-100 text-emerald-800 border-emerald-300">
-                        Test bestanden ✓
+                      <span className="tag tag-accent text-[10px]">
+                        Bestanden
                       </span>
                     )}
                   </div>
 
-                  <h3 className="text-sm sm:text-base font-bold truncate group-hover:text-emerald-700 transition-colors"
-                    style={{ color: 'var(--ink)' }}>
+                  <h3 className="text-sm sm:text-base font-bold truncate" style={{ color: 'var(--ink)' }}>
                     {lesson.title}
                   </h3>
 
-                  <p className="text-xs text-slate-500 truncate mt-0.5">
+                  <p className="text-xs truncate mt-0.5" style={{ color: 'var(--ink-secondary)' }}>
                     {lesson.summary}
                   </p>
                 </div>
               </div>
 
               <div
-                className="w-8 h-8 rounded-xl flex items-center justify-center flex-shrink-0 transition-transform group-hover:translate-x-1"
+                className="w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0"
                 style={{ backgroundColor: 'var(--raised)', color: 'var(--ink)' }}
               >
                 <ChevronRight size={17} />

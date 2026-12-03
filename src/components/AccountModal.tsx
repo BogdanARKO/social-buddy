@@ -86,33 +86,28 @@ export const AccountModal: React.FC<AccountModalProps> = ({ displayName, onClose
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 backdrop-blur-md p-4">
-      <div
-        className="w-full max-w-md rounded-2xl p-6 transition-all"
-        style={{
-          backgroundColor: 'var(--surface)',
-          color: 'var(--ink)',
-          border: '1px solid var(--border-hairline)',
-          boxShadow:
-            '0 24px 64px -12px rgba(0, 0, 0, 0.42), 0 6px 20px -4px rgba(0, 0, 0, 0.2), inset 0 1px 0 rgba(255, 255, 255, 0.12)',
-        }}
-      >
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-4"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="account-modal-title"
+    >
+      <div className="w-full max-w-md modal-surface p-6">
         {/* Header */}
         <div className="flex items-center justify-between mb-5">
           <div className="flex items-center gap-3">
             <div
-              className="w-9 h-9 rounded-xl flex items-center justify-center"
+              className="w-9 h-9 rounded-lg flex items-center justify-center"
               style={{
                 backgroundColor: 'var(--accent-soft)',
                 color: 'var(--accent)',
                 border: '1px solid var(--border-hairline)',
-                boxShadow: 'inset 0 1px 0 rgba(255, 255, 255, 0.12)',
               }}
             >
               <User className="w-4 h-4" />
             </div>
             <div>
-              <h2 className="text-base font-semibold leading-tight" style={{ color: 'var(--ink)' }}>
+              <h2 id="account-modal-title" className="text-base font-semibold leading-tight" style={{ color: 'var(--ink)' }}>
                 My Account
               </h2>
               <p className="text-xs mt-0.5" style={{ color: 'var(--ink-secondary)' }}>
@@ -123,7 +118,7 @@ export const AccountModal: React.FC<AccountModalProps> = ({ displayName, onClose
           <button
             type="button"
             onClick={onClose}
-            className="w-8 h-8 rounded-lg flex items-center justify-center transition-colors cursor-pointer"
+            className="w-8 h-8 rounded-lg flex items-center justify-center transition-colors cursor-pointer hover:bg-[var(--raised)]"
             style={{ color: 'var(--ink-muted)' }}
             aria-label="Close"
           >
@@ -266,13 +261,7 @@ export const AccountModal: React.FC<AccountModalProps> = ({ displayName, onClose
             <button
               type="submit"
               disabled={loading || !activeCountry}
-              className="flex-1 py-2.5 rounded-xl text-white text-sm font-semibold transition-all cursor-pointer active:scale-[0.99] disabled:opacity-50 disabled:cursor-not-allowed"
-              style={{
-                background:
-                  'linear-gradient(180deg, rgba(255,255,255,0.14) 0%, rgba(0,0,0,0.08) 100%), var(--accent)',
-                border: '1px solid rgba(255, 255, 255, 0.14)',
-                boxShadow: '0 4px 12px rgba(0, 0, 0, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.22)',
-              }}
+              className="btn-primary flex-1 h-10"
             >
               {loading ? 'Saving...' : account?.twoFactorEnabled ? 'Update 2FA Phone' : 'Enable 2FA'}
             </button>

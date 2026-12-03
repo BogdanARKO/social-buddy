@@ -9,7 +9,7 @@ import {
   Lock,
   Phone,
   ShieldCheck,
-  Sparkles,
+  UserCheck,
   Eye,
   EyeOff,
 } from 'lucide-react';
@@ -24,6 +24,7 @@ import {
 interface AuthModalProps {
   onClose: () => void;
   onSuccess: (username: string, displayName?: string) => void;
+  onOpenPrivacy?: () => void;
 }
 
 type ModalStep =
@@ -34,7 +35,7 @@ type ModalStep =
   | 'login-form'
   | 'login-2fa';
 
-export const AuthModal: React.FC<AuthModalProps> = ({ onClose, onSuccess }) => {
+export const AuthModal: React.FC<AuthModalProps> = ({ onClose, onSuccess, onOpenPrivacy }) => {
   const [step, setStep] = useState<ModalStep>('choose');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -169,27 +170,21 @@ export const AuthModal: React.FC<AuthModalProps> = ({ onClose, onSuccess }) => {
     backgroundColor: 'var(--raised)',
     color: 'var(--ink)',
     border: '1px solid var(--border-hairline)',
-    boxShadow: 'inset 0 2px 4px rgba(0, 0, 0, 0.08)',
   };
 
   const primaryBtnStyle: React.CSSProperties = {
-    background: 'linear-gradient(180deg, rgba(255,255,255,0.14) 0%, rgba(0,0,0,0.08) 100%), var(--accent)',
-    border: '1px solid rgba(255, 255, 255, 0.14)',
-    boxShadow: '0 4px 12px rgba(0, 0, 0, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.22)',
+    backgroundColor: 'var(--accent)',
+    color: '#fafbfd',
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 backdrop-blur-md p-4">
-      <div
-        className="w-full max-w-md rounded-2xl p-6 transition-all"
-        style={{
-          backgroundColor: 'var(--surface)',
-          color: 'var(--ink)',
-          border: '1px solid var(--border-hairline)',
-          boxShadow:
-            '0 24px 64px -12px rgba(0, 0, 0, 0.42), 0 6px 20px -4px rgba(0, 0, 0, 0.2), inset 0 1px 0 rgba(255, 255, 255, 0.12)',
-        }}
-      >
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-4"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="auth-modal-title"
+    >
+      <div className="w-full max-w-md modal-surface p-6">
         {/* Header */}
         <div className="flex items-center justify-between mb-5">
           <div className="flex items-center gap-3">
@@ -197,32 +192,25 @@ export const AuthModal: React.FC<AuthModalProps> = ({ onClose, onSuccess }) => {
               <button
                 type="button"
                 onClick={handleBack}
-                className="w-9 h-9 rounded-xl flex items-center justify-center cursor-pointer transition-all active:scale-95"
-                style={{
-                  backgroundColor: 'var(--raised)',
-                  color: 'var(--ink-secondary)',
-                  border: '1px solid var(--border-hairline)',
-                  boxShadow: 'inset 0 1px 0 rgba(255, 255, 255, 0.08)',
-                }}
+                className="w-9 h-9 icon-badge cursor-pointer transition-colors"
                 aria-label="Back"
               >
                 <ArrowLeft className="w-4 h-4" />
               </button>
             ) : (
               <div
-                className="w-9 h-9 rounded-xl flex items-center justify-center"
+                className="w-9 h-9 rounded-lg flex items-center justify-center"
                 style={{
                   backgroundColor: 'var(--accent-soft)',
                   color: 'var(--accent)',
                   border: '1px solid var(--border-hairline)',
-                  boxShadow: 'inset 0 1px 0 rgba(255, 255, 255, 0.12)',
                 }}
               >
-                {step === 'register-nickname' ? <Sparkles className="w-4 h-4" /> : <LogIn className="w-4 h-4" />}
+                {step === 'register-nickname' ? <UserCheck className="w-4 h-4" /> : <LogIn className="w-4 h-4" />}
               </div>
             )}
             <div>
-              <h2 className="text-base font-semibold leading-tight" style={{ color: 'var(--ink)' }}>
+              <h2 id="auth-modal-title" className="text-base font-semibold leading-tight" style={{ color: 'var(--ink)' }}>
                 {headerMeta[step].title}
               </h2>
               <p className="text-xs mt-0.5" style={{ color: 'var(--ink-secondary)' }}>
@@ -234,7 +222,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ onClose, onSuccess }) => {
             <button
               type="button"
               onClick={onClose}
-              className="w-8 h-8 rounded-lg flex items-center justify-center transition-colors cursor-pointer"
+              className="w-8 h-8 rounded-lg flex items-center justify-center transition-colors cursor-pointer hover:bg-[var(--raised)]"
               style={{ color: 'var(--ink-muted)' }}
               aria-label="Close"
             >
@@ -252,16 +240,15 @@ export const AuthModal: React.FC<AuthModalProps> = ({ onClose, onSuccess }) => {
                 resetMessages();
                 setStep('login-form');
               }}
-              className="w-full p-4 rounded-xl flex items-center justify-between text-left transition-all cursor-pointer active:scale-[0.99]"
+              className="w-full p-4 rounded-xl flex items-center justify-between text-left transition-colors cursor-pointer"
               style={{
-                background: 'linear-gradient(180deg, rgba(255,255,255,0.06) 0%, rgba(0,0,0,0.03) 100%), var(--raised)',
+                backgroundColor: 'var(--raised)',
                 border: '1px solid var(--border-hairline)',
-                boxShadow: '0 2px 8px rgba(0, 0, 0, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.1)',
               }}
             >
               <div className="flex items-center gap-3.5">
                 <div
-                  className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0"
+                  className="w-10 h-10 rounded-lg flex items-center justify-center shrink-0"
                   style={{
                     backgroundColor: 'var(--accent-soft)',
                     color: 'var(--accent)',
@@ -288,16 +275,15 @@ export const AuthModal: React.FC<AuthModalProps> = ({ onClose, onSuccess }) => {
                 resetMessages();
                 setStep('register-form');
               }}
-              className="w-full p-4 rounded-xl flex items-center justify-between text-left transition-all cursor-pointer active:scale-[0.99]"
+              className="w-full p-4 rounded-xl flex items-center justify-between text-left transition-colors cursor-pointer"
               style={{
-                background: 'linear-gradient(180deg, rgba(255,255,255,0.06) 0%, rgba(0,0,0,0.03) 100%), var(--raised)',
+                backgroundColor: 'var(--raised)',
                 border: '1px solid var(--border-hairline)',
-                boxShadow: '0 2px 8px rgba(0, 0, 0, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.1)',
               }}
             >
               <div className="flex items-center gap-3.5">
                 <div
-                  className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0"
+                  className="w-10 h-10 rounded-lg flex items-center justify-center shrink-0"
                   style={{
                     backgroundColor: 'var(--surface)',
                     color: 'var(--ink)',
@@ -317,6 +303,19 @@ export const AuthModal: React.FC<AuthModalProps> = ({ onClose, onSuccess }) => {
               </div>
               <ChevronRight className="w-4 h-4 shrink-0" style={{ color: 'var(--ink-muted)' }} />
             </button>
+
+            {onOpenPrivacy && (
+              <div className="pt-2 text-center">
+                <button
+                  type="button"
+                  onClick={onOpenPrivacy}
+                  className="text-xs hover:underline cursor-pointer"
+                  style={{ color: 'var(--ink-muted)' }}
+                >
+                  Datenschutz & Informationen zur Datenspeicherung
+                </button>
+              </div>
+            )}
           </div>
         )}
 

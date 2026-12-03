@@ -210,12 +210,12 @@ export default function Help({ state, setState }: HelpProps) {
           <span>{t('help.progressTitle')}</span>
           <span>{completedCount} / {EXERCISES.length}</span>
         </div>
-        <div className="h-2 rounded-full overflow-hidden bg-slate-100">
+        <div className="h-2 rounded-full overflow-hidden" style={{ backgroundColor: 'var(--raised)' }}>
           <div
-            className="h-full rounded-full transition-all duration-500"
+            className="h-full rounded-full transition-[width] duration-200"
             style={{
               width: `${progressPct}%`,
-              background: 'linear-gradient(90deg, #91E6AD 0%, #28B85C 100%)',
+              backgroundColor: 'var(--accent)',
             }}
           />
         </div>
@@ -230,10 +230,10 @@ export default function Help({ state, setState }: HelpProps) {
           return (
             <div
               key={ex.id}
-              className="card transition-all"
+              className="card"
               style={{
-                borderColor: isDone ? 'var(--accent)' : isOpen ? 'var(--accent)' : 'var(--border-hairline)',
-                backgroundColor: isDone ? 'var(--surface)' : 'var(--surface)',
+                borderColor: isDone || isOpen ? 'var(--accent)' : 'var(--border-hairline)',
+                backgroundColor: 'var(--surface)',
               }}
             >
               {/* Header Row */}
@@ -241,13 +241,14 @@ export default function Help({ state, setState }: HelpProps) {
                 <button
                   type="button"
                   onClick={() => toggleExercise(ex.id)}
-                  className="mt-0.5 text-emerald-600 hover:scale-110 transition-transform flex-shrink-0"
+                  className="mt-0.5 flex-shrink-0 cursor-pointer"
+                  style={{ color: isDone ? 'var(--accent)' : 'var(--ink-muted)' }}
                   aria-label={isDone ? 'Als unerledigt markieren' : 'Als ausprobiert markieren'}
                 >
                   {isDone ? (
-                    <CheckCircle2 size={22} className="text-emerald-600 fill-emerald-100" />
+                    <CheckCircle2 size={22} />
                   ) : (
-                    <Circle size={22} className="text-slate-300" />
+                    <Circle size={22} />
                   )}
                 </button>
 
@@ -257,23 +258,22 @@ export default function Help({ state, setState }: HelpProps) {
                 >
                   <div className="flex items-center gap-2 flex-wrap mb-1">
                     <span
-                      className={`text-sm sm:text-base font-bold ${
-                        isDone ? 'line-through text-slate-400' : 'text-emerald-950'
-                      }`}
+                      className={`text-sm sm:text-base font-bold ${isDone ? 'line-through' : ''}`}
+                      style={{ color: isDone ? 'var(--ink-muted)' : 'var(--ink)' }}
                     >
                       {ex.title}
                     </span>
                     <span className="tag text-[10px]">{ex.tag}</span>
                     {isDone && (
-                      <span className="tag text-[10px] bg-emerald-100 text-emerald-800 border-emerald-300">
-                        Ausprobiert ✓
+                      <span className="tag tag-accent text-[10px]">
+                        Erledigt
                       </span>
                     )}
                   </div>
 
-                  <div className="flex items-center gap-2 text-xs text-slate-500">
+                  <div className="flex items-center gap-2 text-xs" style={{ color: 'var(--ink-secondary)' }}>
                     <RealisticClockIcon size={15} />
-                    <span className="font-semibold text-slate-700">{ex.duration}</span>
+                    <span className="font-semibold" style={{ color: 'var(--ink)' }}>{ex.duration}</span>
                     <span>·</span>
                     <span className="truncate">{ex.shortDesc}</span>
                   </div>
@@ -282,7 +282,8 @@ export default function Help({ state, setState }: HelpProps) {
                 <button
                   type="button"
                   onClick={() => setExpandedId(isOpen ? null : ex.id)}
-                  className="p-1 text-slate-400 hover:text-emerald-700 transition-colors flex-shrink-0"
+                  className="p-1 transition-colors flex-shrink-0 cursor-pointer"
+                  style={{ color: 'var(--ink-muted)' }}
                   aria-label={isOpen ? 'Einklappen' : 'Ausklappen'}
                 >
                   {isOpen ? <ChevronUp size={18} /> : <ChevronDown size={18} />}
@@ -329,7 +330,7 @@ export default function Help({ state, setState }: HelpProps) {
                         color: 'var(--ink)',
                       }}
                     >
-                      <strong className="block mb-0.5 text-emerald-900">{t('help.scienceTitle')}</strong>
+                      <strong className="block mb-0.5" style={{ color: 'var(--accent)' }}>{t('help.scienceTitle')}</strong>
                       {ex.scientificTip}
                     </div>
                   )}
