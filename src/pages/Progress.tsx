@@ -1,0 +1,695 @@
+import { useState } from 'react';
+import {
+  Plus,
+  Trash2,
+  Sparkles,
+  Info,
+  ArrowDownRight,
+  ArrowUpRight,
+  Minus,
+  Target,
+  Pencil,
+} from 'lucide-react';
+import {
+  RealisticClockIcon,
+  RealisticMoodFace,
+  RealisticCalendarIcon,
+} from '../components/RealisticIcons';
+import DayEntryForm, { DayEntryFormData } from '../components/DayEntryForm';
+import {
+  ComposedChart,
+  Bar,
+  Line,
+  XAxis,
+  YAxis,
+  CartesianGrid,
+  Tooltip,
+  ResponsiveContainer,
+  ReferenceLine,
+} from 'recharts';
+import { AppState, DayEntry } from '../types';
+import { useI18n } from '../i18n';
+import {
+  addEntry,
+  saveState,
+  getScreenTimeDecimal,
+  formatDate,
+  getWeekday,
+  getAvgWellbeing,
+  getAvgScreenTime,
+  getWeeklyComparison,
+  formatHoursMinutes,
+  toLocalDateString,
+  DEFAULT_DAILY_GOAL_MINUTES,
+} from '../storage';
+
+interface ProgressProps {
+  state: AppState;
+  setState: (s: AppState) => void;
+}
+
+type ViewMode = 'Woche' | 'Monat' | 'Jahr';
+
+function prepareChartData(entries: DayEntry[], mode: ViewMode) {
+  const today = new Date();
+  let filtered: DayEntry[];
+
+  if (mode === 'Woche') {
+    const cutoff = new Date(today);
+    cutoff.setDate(cutoff.getDate() - 6);
+    const cutoffStr = toLocalDateString(cutoff);
+    filtered = entries.filter((e) => e.date >= cutoffStr);
+  } else if (mode === 'Monat') {
+    const cutoff = new Date(today);
+    cutoff.setDate(cutoff.getDate() - 29);
+    const cutoffStr = toLocalDateString(cutoff);
+    filtered = entries.filter((e) => e.date >= cutoffStr);
+  } else {
+    filtered = [...entries];
+  }
+
+  return filtered.map((e) => {
+    const dec = getScreenTimeDecimal(e);
+    return {
+      label: mode === 'Woche' ? getWeekday(e.date) : formatDate(e.date),
+      fullDate: e.date,
+      screenTime: parseFloat(dec.toFixed(2)),
+      screenHours: e.screenTimeHours,
+      screenMinutes: e.screenTimeMinutes,
+      wellbeing: e.wellbeing,
+      note: e.note,
+    };
+  });
+}
+
+const CustomTooltip = ({ active, payload, label }: any) => {
+  if (!active || !payload?.length) return null;
+  const data = payload[0]?.payload;
+
+  return (
+    <div
+      className="rounded-xl p-3.5 shadow-md border bg-white"
+      style={{
+        borderColor: 'var(--border-strong)',
+        minWidth: '200px',
+      }}
+    >
+      <div className="font-medium text-xs mb-2 tabular-nums" style={{ color: 'var(--ink-muted)' }}>
+        {label} {data?.fullDate ? `· ${data.fullDate}` : ''}
+      </div>
+
+      <div className="space-y-1.5">
+        <div className="flex items-center justify-between gap-3 text-xs">
+          <div className="flex items-center gap-2">
+            <span className="w-2 h-2 rounded-full" style={{ backgroundColor: 'var(--accent)' }} />
+            <span style={{ color: 'var(--ink-secondary)' }}>Bildschirmzeit</span>
+          </div>
+          <span className="font-medium tabular-nums" style={{ color: 'var(--ink)' }}>
+            {data?.screenHours}h {String(data?.screenMinutes ?? 0).padStart(2, '0')}m
+          </span>
+        </div>
+
+        <div className="flex items-center justify-between gap-3 text-xs">
+          <div className="flex items-center gap-2">
+            <span className="w-2 h-2 rounded-full" style={{ backgroundColor: '#b8621b' }} />
+            <span style={{ color: 'var(--ink-secondary)' }}>Wohlbefinden</span>
+          </div>
+          <span className="font-medium tabular-nums" style={{ color: 'var(--warn)' }}>
+            {data?.wellbeing} / 5
+          </span>
+        </div>
+
+        {data?.note && (
+          <div
+            className="mt-2 pt-2 border-t text-xs"
+            style={{ borderColor: 'var(--border-hairline)', color: 'var(--ink-secondary)' }}
+          >
+            „{data.note}“
+          </div>
+        )}
+      </div>
+    </div>
+  );
+};
+
+export default function Progress({ state, setState }: ProgressProps) {
+  const { t } = useI18n();
+  const [viewMode, setViewMode] = useState<ViewMode>('Woche');
+  const [showForm, setShowForm] = useState(false);
+  const [editingEntry, setEditingEntry] = useState<DayEntry | null>(null);
+  const [savedMsg, setSavedMsg] = useState<string | null>(null);
+  const [scrubIdx, setScrubIdx] = useState<number | null>(null);
+  const [isScrubbing, setIsScrubbing] = useState(false);
+
+  const goalMinutes = state.dailyGoalMinutes ?? DEFAULT_DAILY_GOAL_MINUTES;
+  const goalHoursDecimal = parseFloat((goalMinutes / 60).toFixed(2));
+
+  const chartData = prepareChartData(state.entries, viewMode);
+  const activeScrubIdx =
+    chartData.length === 0
+      ? 0
+      : Math.min(chartData.length - 1, scrubIdx ?? chartData.length - 1);
+  const activePoint = chartData[activeScrubIdx] ?? null;
+  const scrubPct =
+    chartData.length > 1 ? (activeScrubIdx / (chartData.length - 1)) * 100 : 100;
+  const last7 = state.entries.slice(-7);
+  const avgW = getAvgWellbeing(last7);
+  const avgS = getAvgScreenTime(last7);
+  const comparison = getWeeklyComparison(state.entries);
+
+  const showNotice = (msg: string) => {
+    setSavedMsg(msg);
+    setTimeout(() => setSavedMsg(null), 3200);
+  };
+
+  const handleSave = (data: DayEntryFormData) => {
+    const updated = addEntry(state, data);
+    saveState(updated);
+    setState(updated);
+    setShowForm(false);
+    setEditingEntry(null);
+    showNotice('Eintrag erfolgreich gespeichert!');
+  };
+
+  const handleDelete = (id: string) => {
+    const updated = { ...state, entries: state.entries.filter((e) => e.id !== id) };
+    saveState(updated);
+    setState(updated);
+  };
+
+  const handleGoalChange = (minutes: number) => {
+    const updated = { ...state, dailyGoalMinutes: minutes };
+    saveState(updated);
+    setState(updated);
+  };
+
+  return (
+    <div className="fade-in space-y-6 pb-8">
+      {/* Page Header */}
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+        <div>
+          <div className="tag mb-2">{t('progress.tag')}</div>
+          <h1 className="page-title">{t('progress.title')}</h1>
+          <p className="page-subtitle">
+            {t('progress.subtitle')}
+          </p>
+        </div>
+        <button
+          className="btn-primary self-start sm:self-auto"
+          onClick={() => {
+            setEditingEntry(null);
+            setShowForm(!showForm);
+          }}
+        >
+          <Plus size={17} />
+          {t('progress.addBtn')}
+        </button>
+      </div>
+
+      {savedMsg && (
+        <div
+          className="rounded-2xl px-4 py-3.5 text-sm font-semibold fade-in flex items-center gap-2.5 border"
+          style={{
+            backgroundColor: 'var(--accent-soft)',
+            color: 'var(--ink)',
+            borderColor: 'var(--accent)',
+          }}
+        >
+          <Sparkles size={16} /> {savedMsg}
+        </div>
+      )}
+
+      {/* Add / Edit Entry Form */}
+      {showForm && (
+        <DayEntryForm
+          title="Neuen Tag erfassen"
+          initialEntry={editingEntry}
+          onSave={handleSave}
+          onCancel={() => {
+            setShowForm(false);
+            setEditingEntry(null);
+          }}
+        />
+      )}
+
+      {/* Top Statistic Cards */}
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        {/* Stat 1: Avg Screen Time */}
+        <div className="card card-hover">
+          <div className="flex items-center justify-between mb-3">
+            <span className="stat-label">{t('progress.avgScreen')}</span>
+            <div className="w-10 h-10 icon-badge">
+              <RealisticClockIcon size={22} />
+            </div>
+          </div>
+          <div className="stat-number">{avgS ? formatHoursMinutes(avgS) : '—'}</div>
+          <div className="text-xs mt-1 font-medium" style={{ color: 'var(--ink-secondary)' }}>
+            Durchschnitt der letzten 7 Tage
+          </div>
+        </div>
+
+        {/* Stat 2: Avg Wellbeing */}
+        <div className="card card-hover">
+          <div className="flex items-center justify-between mb-3">
+            <span className="stat-label">{t('progress.avgWellbeing')}</span>
+            <div className="w-10 h-10 icon-badge-orange">
+              <RealisticMoodFace level={Math.round(avgW) || 4} size={22} />
+            </div>
+          </div>
+          <div className="stat-number" style={{ color: 'var(--warn)' }}>
+            {avgW ? `${avgW.toFixed(1)} / 5` : '—'}
+          </div>
+          <div className="text-xs mt-1 font-medium flex items-center gap-1.5" style={{ color: 'var(--ink-secondary)' }}>
+            <RealisticMoodFace level={Math.round(avgW) || 4} size={15} />
+            <span>Auf Skala von 1 (schlecht) bis 5 (sehr gut)</span>
+          </div>
+        </div>
+
+        {/* Stat 3: Change to previous week */}
+        <div className="card card-hover">
+          <div className="flex items-center justify-between mb-3">
+            <span className="stat-label">{t('progress.weekChange')}</span>
+            <div
+              className="w-9 h-9 rounded-xl flex items-center justify-center"
+              style={{
+                backgroundColor: comparison.isLess ? 'var(--accent-soft)' : 'var(--warn-soft)',
+                color: comparison.isLess ? 'var(--ink)' : 'var(--warn)',
+              }}
+            >
+              {comparison.isLess ? (
+                <ArrowDownRight size={18} strokeWidth={2.5} />
+              ) : comparison.diffHours > 0 ? (
+                <ArrowUpRight size={18} strokeWidth={2.5} />
+              ) : (
+                <Minus size={18} />
+              )}
+            </div>
+          </div>
+          <div className="stat-number" style={{ color: comparison.isLess ? 'var(--accent)' : 'var(--warn)' }}>
+            {comparison.isLess ? '-' : comparison.diffHours > 0 ? '+' : ''}
+            {Math.abs(comparison.diffHours)}h
+          </div>
+          <div className="text-xs mt-1 font-medium" style={{ color: 'var(--ink-secondary)' }}>
+            {comparison.diffHours !== 0
+              ? `${comparison.diffPercent}% ${comparison.isLess ? 'weniger' : 'mehr'} als in der Vorwoche (${comparison.prevAvg}h)`
+              : 'Vergleichbar mit Vorwoche'}
+          </div>
+        </div>
+      </div>
+
+      {/* Daily Screen-Time Goal Setting */}
+      <div className="card flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="flex items-center gap-3">
+          <div className="w-10 h-10 icon-badge flex-shrink-0">
+            <Target size={20} style={{ color: 'var(--ink)' }} />
+          </div>
+          <div>
+            <div className="text-sm font-bold" style={{ color: 'var(--ink)' }}>
+              {t('progress.goalTitle')}: {formatHoursMinutes(goalMinutes / 60)}
+            </div>
+            <div className="text-xs" style={{ color: 'var(--ink-secondary)' }}>
+              Wird als gestrichelte Ziellinie direkt im Diagramm angezeigt
+            </div>
+          </div>
+        </div>
+
+        <div className="flex items-center gap-3 sm:w-64">
+          <input
+            type="range"
+            min={60}
+            max={360}
+            step={15}
+            value={goalMinutes}
+            onChange={(e) => handleGoalChange(Number(e.target.value))}
+            className="w-full accent-emerald-600 cursor-pointer"
+            aria-label="Tagesziel in Minuten"
+          />
+        </div>
+      </div>
+
+      {/* Main Chart Card */}
+      <div className="card">
+        {/* Chart Header & Filter Controls */}
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+          <div>
+            <h2 className="text-lg font-bold" style={{ color: 'var(--ink)' }}>
+              {t('progress.chartTitle')}
+            </h2>
+            <p className="text-xs mt-0.5" style={{ color: 'var(--ink-secondary)' }}>
+              Grüne Balken: Bildschirmzeit in Stunden · Orange Linie: Wohlbefinden (1–5)
+            </p>
+          </div>
+
+          {/* Time Filter Pills */}
+          <div
+            className="inline-flex p-1 rounded-2xl border self-start sm:self-auto"
+            style={{
+              backgroundColor: 'var(--raised)',
+              borderColor: 'var(--border-hairline)',
+            }}
+          >
+            {(['Woche', 'Monat', 'Jahr'] as ViewMode[]).map((mode) => {
+              const isActive = viewMode === mode;
+              return (
+                <button
+                  key={mode}
+                  onClick={() => setViewMode(mode)}
+                  className="px-4 py-1.5 rounded-xl text-xs font-bold transition-all duration-200"
+                  style={{
+                    backgroundColor: isActive ? 'var(--surface)' : 'transparent',
+                    color: isActive ? 'var(--ink)' : 'var(--ink-secondary)',
+                    boxShadow: isActive ? '0 2px 8px rgba(25, 75, 53, 0.08)' : 'none',
+                  }}
+                >
+                  {mode}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* Legend */}
+        <div
+          className="flex flex-wrap items-center gap-6 mb-5 pb-3 border-b text-xs"
+          style={{ borderColor: 'var(--border-hairline)' }}
+        >
+          <div className="flex items-center gap-2">
+            <span
+              className="w-3.5 h-3.5 rounded-md"
+              style={{
+                background: 'linear-gradient(180deg, #28B85C 0%, #194B35 100%)',
+              }}
+            />
+            <span className="font-semibold" style={{ color: 'var(--ink)' }}>
+              Bildschirmzeit (h)
+            </span>
+          </div>
+
+          <div className="flex items-center gap-2">
+            <span className="w-3.5 h-1 rounded-full" style={{ backgroundColor: '#F2A36B' }} />
+            <span className="font-semibold" style={{ color: 'var(--warn)' }}>
+              Wohlbefinden (Skala 1–5)
+            </span>
+          </div>
+
+          <div className="flex items-center gap-2">
+            <span className="w-4 border-t-2 border-dashed" style={{ borderColor: 'var(--ink)' }} />
+            <span className="font-semibold" style={{ color: 'var(--ink-secondary)' }}>
+              Tagesziel ({formatHoursMinutes(goalMinutes / 60)})
+            </span>
+          </div>
+
+          <div className="text-[11px] ml-auto" style={{ color: 'var(--ink-muted)' }}>
+            {chartData.length} Datenpunkte angezeigt
+          </div>
+        </div>
+
+        {/* Chart View */}
+        {chartData.length > 0 ? (
+          <>
+          <div className="w-full" style={{ height: 350 }}>
+            <ResponsiveContainer width="100%" height="100%">
+              <ComposedChart data={chartData} margin={{ top: 15, right: 15, left: -10, bottom: 5 }}>
+                <CartesianGrid strokeDasharray="4 4" stroke="rgba(24, 28, 26, 0.08)" vertical={false} />
+                <XAxis
+                  dataKey="label"
+                  tick={{ fontSize: 11, fill: '#727a74', fontWeight: 400 }}
+                  axisLine={{ stroke: 'rgba(24, 28, 26, 0.1)' }}
+                  tickLine={false}
+                />
+                <YAxis
+                  yAxisId="screen"
+                  orientation="left"
+                  domain={[0, 'dataMax + 1']}
+                  tick={{ fontSize: 11, fill: 'var(--ink-secondary)', fontWeight: 500 }}
+                  axisLine={false}
+                  tickLine={false}
+                  tickFormatter={(val) => `${val}h`}
+                />
+                <YAxis
+                  yAxisId="wellbeing"
+                  orientation="right"
+                  domain={[0, 5]}
+                  ticks={[1, 2, 3, 4, 5]}
+                  tick={{ fontSize: 11, fill: '#b8621b', fontWeight: 500 }}
+                  axisLine={false}
+                  tickLine={false}
+                  tickFormatter={(val) => `${val}`}
+                />
+                <Tooltip
+                  content={<CustomTooltip />}
+                  cursor={{ stroke: 'var(--accent)', strokeWidth: 1.5, strokeDasharray: '4 4' }}
+                />
+                {activePoint && (
+                  <ReferenceLine
+                    yAxisId="screen"
+                    x={activePoint.label}
+                    stroke="var(--accent)"
+                    strokeWidth={1.5}
+                    strokeOpacity={0.45}
+                  />
+                )}
+                <ReferenceLine
+                  yAxisId="screen"
+                  y={goalHoursDecimal}
+                  stroke="var(--ink)"
+                  strokeDasharray="5 5"
+                  strokeOpacity={0.35}
+                />
+                <Bar
+                  yAxisId="screen"
+                  dataKey="screenTime"
+                  name="Bildschirmzeit"
+                  fill="#1b6b46"
+                  radius={[6, 6, 2, 2]}
+                  maxBarSize={40}
+                  isAnimationActive={true}
+                  animationDuration={650}
+                  animationEasing="ease-out"
+                />
+                <Line
+                  yAxisId="wellbeing"
+                  type="monotone"
+                  dataKey="wellbeing"
+                  name="Wohlbefinden"
+                  stroke="#b8621b"
+                  strokeWidth={2.5}
+                  isAnimationActive={true}
+                  animationDuration={750}
+                  animationEasing="ease-out"
+                  dot={{
+                    fill: 'var(--surface)',
+                    stroke: '#b8621b',
+                    strokeWidth: 2,
+                    r: 4,
+                  }}
+                  activeDot={{
+                    fill: '#b8621b',
+                    stroke: 'var(--surface)',
+                    strokeWidth: 2,
+                    r: 6,
+                  }}
+                />
+              </ComposedChart>
+            </ResponsiveContainer>
+          </div>
+
+          {/* Smooth Chart Scrubber */}
+          {chartData.length > 1 && activePoint && (
+            <div
+              className="mt-4 p-3.5 rounded-xl border space-y-2.5"
+              style={{ backgroundColor: 'var(--raised)', borderColor: 'var(--border-hairline)' }}
+            >
+              <div className="relative h-6 flex items-center select-none">
+                <div
+                  className="w-full h-2 rounded-full overflow-hidden"
+                  style={{ backgroundColor: 'var(--border-strong)' }}
+                >
+                  <div
+                    className="h-full rounded-full"
+                    style={{
+                      width: `${scrubPct}%`,
+                      backgroundColor: 'var(--accent)',
+                      transition: isScrubbing
+                        ? 'none'
+                        : 'width 280ms cubic-bezier(0.22, 1, 0.36, 1)',
+                    }}
+                  />
+                </div>
+                <div
+                  className="absolute top-1/2 w-4 h-4 rounded-full border-2 pointer-events-none"
+                  style={{
+                    left: `${scrubPct}%`,
+                    backgroundColor: 'var(--surface)',
+                    borderColor: 'var(--accent)',
+                    transform: `translate(-50%, -50%) scale(${isScrubbing ? 1.18 : 1})`,
+                    transition: isScrubbing
+                      ? 'transform 120ms cubic-bezier(0.22, 1, 0.36, 1)'
+                      : 'left 280ms cubic-bezier(0.22, 1, 0.36, 1), transform 150ms cubic-bezier(0.22, 1, 0.36, 1)',
+                  }}
+                />
+                <input
+                  type="range"
+                  min={0}
+                  max={chartData.length - 1}
+                  step={1}
+                  value={activeScrubIdx}
+                  onPointerDown={() => setIsScrubbing(true)}
+                  onPointerUp={() => setIsScrubbing(false)}
+                  onPointerCancel={() => setIsScrubbing(false)}
+                  onBlur={() => setIsScrubbing(false)}
+                  onChange={(e) => setScrubIdx(Number(e.target.value))}
+                  className="absolute inset-0 w-full h-full opacity-0 cursor-pointer m-0"
+                  aria-label="Tag im Diagramm wählen"
+                />
+              </div>
+
+              <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
+                <div className="flex items-center gap-3 flex-wrap">
+                  <span className="font-semibold" style={{ color: 'var(--ink)' }}>
+                    {formatDate(activePoint.fullDate)}
+                  </span>
+                  <span className="tabular-nums font-medium" style={{ color: 'var(--accent)' }}>
+                    {activePoint.screenHours}h {String(activePoint.screenMinutes).padStart(2, '0')}m
+                  </span>
+                  <span className="tabular-nums font-medium" style={{ color: 'var(--warn)' }}>
+                    {activePoint.wellbeing} / 5
+                  </span>
+                </div>
+                {activePoint.note && (
+                  <span className="text-sm" style={{ color: 'var(--ink)' }}>
+                    {activePoint.note}
+                  </span>
+                )}
+              </div>
+            </div>
+          )}
+        </>
+        ) : (
+          <div className="text-center py-16">
+            <div className="w-12 h-12 icon-badge mx-auto mb-3">
+              <RealisticCalendarIcon size={26} />
+            </div>
+            <h4 className="font-bold text-sm" style={{ color: 'var(--ink)' }}>
+              Keine Einträge für diesen Zeitraum
+            </h4>
+            <p className="text-xs mt-1" style={{ color: 'var(--ink-secondary)' }}>
+              Erfasse deinen ersten Tag, um die Diagramme zu aktivieren.
+            </p>
+            <button className="btn-primary mt-4 text-xs py-2 px-4" onClick={() => setShowForm(true)}>
+              <Plus size={14} /> Jetzt erfassen
+            </button>
+          </div>
+        )}
+
+        {/* Compact neutrality note */}
+        <div
+          className="mt-4 px-3.5 py-2.5 rounded-xl flex items-center gap-2.5 text-xs border"
+          style={{ backgroundColor: 'var(--raised)', borderColor: 'var(--border-hairline)', color: 'var(--ink-secondary)' }}
+        >
+          <Info size={15} className="flex-shrink-0" style={{ color: 'var(--accent)' }} />
+          <span>Neutrale Darstellung — entscheidend sind Inhalt, Zweck und eigenes Befinden.</span>
+        </div>
+      </div>
+
+      {/* History / Entries List */}
+      <div className="card">
+        <div className="flex items-center justify-between gap-3 mb-4">
+          <div>
+            <div className="flex items-center gap-2.5">
+              <h3 className="text-base font-medium" style={{ color: 'var(--ink)' }}>
+                {t('progress.historyTitle')}
+              </h3>
+              <span className="tag tabular-nums">
+                {state.entries.length} {state.entries.length === 1 ? 'Eintrag' : 'Einträge'}
+              </span>
+            </div>
+            <p className="text-xs mt-0.5" style={{ color: 'var(--ink-secondary)' }}>
+              Übersicht aller gespeicherten Tagesberichte
+            </p>
+          </div>
+        </div>
+
+        {state.entries.length > 0 ? (
+          <div className="space-y-2.5">
+            {[...state.entries].reverse().map((entry) => (
+              <div
+                key={entry.id}
+                className="flex items-center justify-between gap-3 p-3.5 rounded-2xl border transition-all hover:border-emerald-300"
+                style={{
+                  backgroundColor: 'var(--surface)',
+                  borderColor: 'var(--border-hairline)',
+                }}
+              >
+                <div className="flex items-center gap-3.5 flex-1 min-w-0">
+                  <div className="w-10 h-10 icon-badge flex-shrink-0">
+                    <RealisticMoodFace level={entry.wellbeing} size={23} />
+                  </div>
+
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-center gap-2.5 flex-wrap">
+                      <span className="font-semibold text-base" style={{ color: 'var(--ink)' }}>
+                        {formatDate(entry.date)}
+                      </span>
+                      <span
+                        className="text-xs font-semibold px-2.5 py-0.5 rounded-md tabular-nums"
+                        style={{
+                          backgroundColor: 'var(--accent-soft)',
+                          color: 'var(--ink)',
+                        }}
+                      >
+                        {entry.screenTimeHours}h {String(entry.screenTimeMinutes).padStart(2, '0')}m
+                      </span>
+                      <span
+                        className="text-xs font-semibold px-2.5 py-0.5 rounded-md tabular-nums"
+                        style={{
+                          backgroundColor: 'var(--warn-soft)',
+                          color: 'var(--warn)',
+                        }}
+                      >
+                        {entry.wellbeing} / 5
+                      </span>
+                    </div>
+
+                    {entry.note && (
+                      <p className="text-sm mt-1.5" style={{ color: 'var(--ink)' }}>
+                        {entry.note}
+                      </p>
+                    )}
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-1 flex-shrink-0">
+                  <button
+                    onClick={() => {
+                      setEditingEntry(entry);
+                      setShowForm(true);
+                      window.scrollTo({ top: 0, behavior: 'smooth' });
+                    }}
+                    className="p-2 rounded-xl transition-colors hover:bg-emerald-50 text-emerald-800"
+                    title="Eintrag bearbeiten"
+                    aria-label="Eintrag bearbeiten"
+                  >
+                    <Pencil size={15} />
+                  </button>
+                  <button
+                    onClick={() => handleDelete(entry.id)}
+                    className="p-2 rounded-xl transition-colors hover:bg-red-50 text-emerald-800 hover:text-red-600"
+                    title="Eintrag löschen"
+                    aria-label="Eintrag löschen"
+                  >
+                    <Trash2 size={15} />
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        ) : (
+          <div className="text-center py-6 text-xs" style={{ color: 'var(--ink-secondary)' }}>
+            Noch keine Einträge vorhanden.
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}

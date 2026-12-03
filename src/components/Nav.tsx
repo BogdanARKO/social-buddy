@@ -1,0 +1,319 @@
+import React, { useState } from 'react';
+import {
+  Menu,
+  X,
+  Moon,
+  Sun,
+  LayoutDashboard,
+  BarChart3,
+  MessageSquare,
+  ClipboardCheck,
+  BookOpen,
+  HeartHandshake,
+  Eye,
+  Info,
+  LogIn,
+  LogOut,
+  User,
+} from 'lucide-react';
+import { NavSection } from '../types';
+import { useI18n, TranslationKey } from '../i18n';
+import LanguageSelector from './LanguageSelector';
+import SeasonalMusicPlayer from './SeasonalMusicPlayer';
+
+interface NavItem {
+  id: NavSection;
+  labelKey: TranslationKey;
+  shortLabel: string;
+  icon: React.ComponentType<{ size?: number; strokeWidth?: number; className?: string }>;
+}
+
+const navItems: NavItem[] = [
+  { id: 'overview', labelKey: 'nav.overview', shortLabel: 'Überblick', icon: LayoutDashboard },
+  { id: 'progress', labelKey: 'nav.progress', shortLabel: 'Fortschritt', icon: BarChart3 },
+  { id: 'assistant', labelKey: 'nav.assistant', shortLabel: 'Assistent', icon: MessageSquare },
+  { id: 'selfcheck', labelKey: 'nav.selfcheck', shortLabel: 'Check', icon: ClipboardCheck },
+  { id: 'learn', labelKey: 'nav.learn', shortLabel: 'Lernen', icon: BookOpen },
+  { id: 'help', labelKey: 'nav.help', shortLabel: 'Hilfe', icon: HeartHandshake },
+  { id: 'eyecare', labelKey: 'nav.eyecare', shortLabel: 'Augen', icon: Eye },
+  { id: 'about', labelKey: 'nav.about', shortLabel: 'Über', icon: Info },
+];
+
+function BrandMark() {
+  return (
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <rect width="24" height="24" rx="6" fill="#1b6b46" />
+      <path
+        d="M7.5 16.5C7.5 11.5 11 7.5 16.5 7.5C16.5 13 12.5 16.5 7.5 16.5Z"
+        stroke="#ffffff"
+        strokeWidth="1.75"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M7.5 16.5L12.5 11.5"
+        stroke="#ffffff"
+        strokeWidth="1.75"
+        strokeLinecap="round"
+      />
+    </svg>
+  );
+}
+
+interface NavProps {
+  active: NavSection;
+  onNavigate: (section: NavSection) => void;
+  darkMode: boolean;
+  onToggleDarkMode: () => void;
+  currentUser: string | null;
+  onOpenAuth: () => void;
+  onOpenAccount: () => void;
+  onLogout: () => void;
+}
+
+export default function Nav({
+  active,
+  onNavigate,
+  darkMode,
+  onToggleDarkMode,
+  currentUser,
+  onOpenAuth,
+  onOpenAccount,
+  onLogout,
+}: NavProps) {
+  const [mobileOpen, setMobileOpen] = useState(false);
+  const { t } = useI18n();
+
+  const handleNav = (id: NavSection) => {
+    onNavigate(id);
+    setMobileOpen(false);
+  };
+
+  return (
+    <>
+      {/* Desktop Sidebar */}
+      <aside
+        className="hidden lg:flex flex-col fixed left-0 top-0 h-screen w-60 z-40 bg-white border-r transition-colors duration-150"
+        style={{ borderColor: 'rgba(24, 28, 26, 0.08)' }}
+      >
+        {/* Brand */}
+        <div className="px-4 pt-5 pb-4 flex items-center gap-2.5">
+          <BrandMark />
+          <div>
+            <div className="font-semibold text-base tracking-tight leading-none" style={{ color: 'var(--ink)' }}>
+              Social Buddy
+            </div>
+            <div className="text-xs mt-0.5" style={{ color: 'var(--ink-muted)' }}>
+              {t('app.tagline')}
+            </div>
+          </div>
+        </div>
+
+        {/* Navigation Section Label: 24px above, 8px below */}
+        <div className="px-4 pt-6 pb-2">
+          <span className="text-xs font-medium" style={{ color: 'var(--ink-muted)' }}>
+            {t('nav.section')}
+          </span>
+        </div>
+
+        {/* Nav Items: 40px height, 2-4px gap, aligned 20px icon column */}
+        <nav className="flex-1 px-3 space-y-1">
+          {navItems.map((item) => {
+            const Icon = item.icon;
+            const isActive = active === item.id;
+            return (
+              <button
+                key={item.id}
+                onClick={() => handleNav(item.id)}
+                className="w-full h-10 px-3 rounded-lg text-[14.5px] font-medium transition-[background-color,color,transform] duration-150 active:scale-[0.98] flex items-center gap-3 text-left"
+                style={{
+                  backgroundColor: isActive ? 'var(--raised)' : 'transparent',
+                  color: isActive ? 'var(--ink)' : 'var(--ink-secondary)',
+                }}
+              >
+                <span className="w-5 h-5 flex items-center justify-center flex-shrink-0">
+                  <Icon size={16} strokeWidth={1.5} />
+                </span>
+                <span className="truncate">{t(item.labelKey)}</span>
+              </button>
+            );
+          })}
+        </nav>
+
+        {/* Bottom Controls */}
+        <div className="p-3 space-y-2 border-t" style={{ borderColor: 'var(--border-hairline)' }}>
+          <button
+            type="button"
+            onClick={onToggleDarkMode}
+            className="w-full h-9 px-2.5 rounded-lg text-xs font-medium flex items-center justify-between transition-colors duration-150 hover:opacity-80"
+            style={{ color: 'var(--ink-secondary)', backgroundColor: 'var(--raised)' }}
+          >
+            <span className="flex items-center gap-2.5">
+              <span className="w-5 h-5 flex items-center justify-center">
+                {darkMode ? <Sun size={16} strokeWidth={1.5} /> : <Moon size={16} strokeWidth={1.5} />}
+              </span>
+              <span>{darkMode ? t('theme.light') : t('theme.dark')}</span>
+            </span>
+            <span className="text-xs" style={{ color: 'var(--ink-muted)' }}>
+              {darkMode ? t('theme.lightShort') : t('theme.darkShort')}
+            </span>
+          </button>
+
+          {currentUser ? (
+            <div
+              className="w-full px-2 py-1.5 rounded-lg flex items-center justify-between gap-1.5"
+              style={{ backgroundColor: 'var(--accent-soft)' }}
+            >
+              <button
+                type="button"
+                onClick={onOpenAccount}
+                className="flex items-center gap-2 min-w-0 flex-1 text-left px-1 py-0.5 rounded hover:opacity-80 cursor-pointer"
+                title="My Account"
+              >
+                <User size={15} strokeWidth={1.75} style={{ color: 'var(--accent)' }} className="shrink-0" />
+                <div className="min-w-0">
+                  <div className="text-xs font-semibold truncate" style={{ color: 'var(--ink)' }}>
+                    {currentUser}
+                  </div>
+                  <div className="text-[10px] leading-tight" style={{ color: 'var(--accent)' }}>
+                    My Account
+                  </div>
+                </div>
+              </button>
+              <button
+                type="button"
+                onClick={onLogout}
+                className="p-1.5 rounded hover:opacity-75 cursor-pointer shrink-0"
+                style={{ color: 'var(--ink-secondary)' }}
+                title="Abmelden"
+                aria-label="Abmelden"
+              >
+                <LogOut size={14} strokeWidth={1.5} />
+              </button>
+            </div>
+          ) : (
+            <button
+              type="button"
+              onClick={onOpenAuth}
+              className="w-full h-9 px-2.5 rounded-lg text-xs font-medium flex items-center justify-between transition-colors duration-150 hover:opacity-85 border"
+              style={{
+                color: 'var(--accent)',
+                backgroundColor: 'var(--surface)',
+                borderColor: 'var(--border-hairline)',
+              }}
+            >
+              <span className="flex items-center gap-2">
+                <LogIn size={15} strokeWidth={1.5} />
+                <span>Anmelden</span>
+              </span>
+            </button>
+          )}
+
+          <button
+            onClick={() => handleNav('about')}
+            className="w-full px-2.5 py-2 rounded-lg text-left transition-colors duration-150 hover:opacity-80"
+          >
+            <div className="text-xs font-medium" style={{ color: 'var(--ink)' }}>
+              Oleh Kivshar · Kl. 10
+            </div>
+            <div className="text-xs mt-0.5 truncate" style={{ color: 'var(--ink-muted)' }}>
+              Einfluss sozialer Medien
+            </div>
+          </button>
+        </div>
+      </aside>
+
+      {/* Mobile Top Header */}
+      <header
+        className="lg:hidden fixed top-0 left-0 right-0 z-40 px-4 h-14 flex items-center justify-between bg-white border-b"
+        style={{ borderColor: 'rgba(24, 28, 26, 0.08)' }}
+      >
+        <div className="flex items-center gap-2.5">
+          <BrandMark />
+          <span className="font-medium text-sm tracking-tight" style={{ color: 'var(--ink)' }}>
+            Social Buddy
+          </span>
+        </div>
+        <div className="flex items-center gap-1.5">
+          <SeasonalMusicPlayer />
+          <LanguageSelector />
+          <button
+            type="button"
+            onClick={onToggleDarkMode}
+            className="w-9 h-9 rounded-lg flex items-center justify-center transition-colors hover:bg-[#f0eee8]"
+            style={{ color: 'var(--ink-secondary)' }}
+            aria-label={darkMode ? 'Tagmodus aktivieren' : 'Nachtmodus aktivieren'}
+          >
+            {darkMode ? <Sun size={16} strokeWidth={1.5} /> : <Moon size={16} strokeWidth={1.5} />}
+          </button>
+          <button
+            onClick={() => setMobileOpen(!mobileOpen)}
+            className="w-9 h-9 rounded-lg flex items-center justify-center transition-colors hover:bg-[#f0eee8]"
+            style={{ color: 'var(--ink)' }}
+            aria-label="Menü öffnen"
+          >
+            {mobileOpen ? <X size={18} strokeWidth={1.5} /> : <Menu size={18} strokeWidth={1.5} />}
+          </button>
+        </div>
+      </header>
+
+      {/* Mobile Dropdown Menu */}
+      {mobileOpen && (
+        <div
+          className="lg:hidden fixed inset-0 z-30 pt-14"
+          style={{ backgroundColor: 'rgba(24, 28, 26, 0.35)' }}
+          onClick={() => setMobileOpen(false)}
+        >
+          <div
+            className="bg-white border-b p-3 space-y-1"
+            style={{ borderColor: 'rgba(24, 28, 26, 0.08)' }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            {navItems.map((item) => {
+              const Icon = item.icon;
+              const isActive = active === item.id;
+              return (
+                <button
+                  key={item.id}
+                  onClick={() => handleNav(item.id)}
+                  className="w-full h-10 px-3 rounded-lg text-sm font-medium flex items-center gap-2.5 transition-colors"
+                  style={{
+                    backgroundColor: isActive ? '#f0eee8' : 'transparent',
+                    color: isActive ? '#181c1a' : '#525954',
+                  }}
+                >
+                  <Icon size={16} strokeWidth={1.5} />
+                  <span>{t(item.labelKey)}</span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      {/* Mobile Bottom Navigation */}
+      <nav
+        className="lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-white border-t px-1"
+        style={{ borderColor: 'rgba(24, 28, 26, 0.08)' }}
+      >
+        <div className="flex justify-around items-center py-1.5">
+          {navItems.map((item) => {
+            const Icon = item.icon;
+            const isActive = active === item.id;
+            return (
+              <button
+                key={item.id}
+                onClick={() => handleNav(item.id)}
+                className="flex-1 py-1 px-1 flex flex-col items-center gap-1 rounded-lg transition-colors"
+                style={{ color: isActive ? '#1b6b46' : '#727a74' }}
+              >
+                <Icon size={16} strokeWidth={1.5} />
+                <span className="text-[11px] font-medium">{item.shortLabel}</span>
+              </button>
+            );
+          })}
+        </div>
+      </nav>
+    </>
+  );
+}
