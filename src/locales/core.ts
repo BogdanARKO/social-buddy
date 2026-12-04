@@ -126,6 +126,13 @@ export interface CoreLocale {
     p2: string;
     quote: string;
     creatorRole: string;
+    photoLeftBadge: string;
+    photoLeftTitle: string;
+    photoRightBadge: string;
+    photoRightTitle: string;
+    rolesHeading: string;
+    roleRightDetail: string;
+    roleLeftDetail: string;
     principle1Title: string;
     principle1Body: string;
     privacyBtn: string;
@@ -542,6 +549,13 @@ export const CORE_LOCALES: Record<LangCode, CoreLocale> = {
       p2: 'Die Web-App verbindet tägliches Bildschirmzeit- und Stimmungs-Tracking mit einem 10-teiligen Selbstcheck, Lektionen über Dopamin und Algorithmen sowie praktischen Übungen wie dem Fokus-Timer und der 4-7-8-Atemtechnik.',
       quote: '„Schon ein paar bewusste Minuten am Tag verändern, wie wir unser Smartphone nutzen und wie viel echte Zeit für uns bleibt.“',
       creatorRole: 'Ersteller & Entwickler',
+      photoLeftBadge: 'Links im Bild',
+      photoLeftTitle: 'Projektverteidigung & Präsentation',
+      photoRightBadge: 'Rechts im Bild · Oleh Kivshar',
+      photoRightTitle: 'Leitung Code & Entwicklung',
+      rolesHeading: 'Rollenverteilung im Projektteam',
+      roleRightDetail: 'Rechts auf dem Foto (Oleh Kivshar) – verantwortlich für die gesamte Softwarearchitektur, den Programmcode, das 3D-WebGL-Design, die KI-Anbindung und das Deployment.',
+      roleLeftDetail: 'Links auf dem Foto – verantwortlich für die Projektverteidigung, die Fachpräsentation sowie die Vorstellung des Sicherheits- und Datenschutzkonzepts.',
       principle1Title: 'Sachliche Auswertung statt Verbot',
       principle1Body: 'Neutrale Darstellung deiner Gewohnheiten ohne moralischen Zeigefinger. Du definierst dein eigenes Tagesziel und behältst die Kontrolle über jeden Eintrag.',
       privacyBtn: 'Datenschutz & Datenspeicherung ansehen',
@@ -981,6 +995,13 @@ export const CORE_LOCALES: Record<LangCode, CoreLocale> = {
       p2: 'Приложение объединяет ежедневный учёт экранного времени и самочувствия, самопроверку из 10 вопросов, разбор алгоритмов и дофамина, а также фокус-таймер и дыхательные упражнения.',
       quote: '«Всего несколько осознанных минут в день меняют то, как мы используем смартфон и сколько живого времени оставляем себе.»',
       creatorRole: 'Создатель и разработчик',
+      photoLeftBadge: 'Слева на фото',
+      photoLeftTitle: 'Защита проекта и презентация',
+      photoRightBadge: 'Справа на фото · Олег Кившар',
+      photoRightTitle: 'Главный по коду и разработке',
+      rolesHeading: 'Распределение ролей на фото',
+      roleRightDetail: 'Справа на фото (Олег Кившар) — главный по коду и разработке: архитектура приложения, вёрстка, интерактивная 3D-графика, интеграция ИИ и серверная часть.',
+      roleLeftDetail: 'Слева на фото — отвечал за защиту проекта: подготовка выступления, презентация работы, аргументация и представление концепции безопасности данных.',
       principle1Title: 'Факты вместо запретов',
       principle1Body: 'Нейтральная аналитика привычек без нравоучений. Вы сами задаёте комфортную цель и управляете своими данными.',
       privacyBtn: 'Политика конфиденциальности и данные',
@@ -1420,6 +1441,13 @@ export const CORE_LOCALES: Record<LangCode, CoreLocale> = {
       p2: 'Застосунок поєднує щоденний трекінг екранного часу та настрою, самоперевірку з 10 запитань, уроки про дофамін і алгоритми, а також фокус-таймер та дихальні практики.',
       quote: '«Лише кілька усвідомлених хвилин на день змінюють те, як ми користуємося смартфоном і скільки живого часу залишаємо собі.»',
       creatorRole: 'Автор і розробник',
+      photoLeftBadge: 'Ліворуч на фото',
+      photoLeftTitle: 'Захист проєкту та презентація',
+      photoRightBadge: 'Праворуч на фото · Олег Ківшар',
+      photoRightTitle: 'Головний з коду та розробки',
+      rolesHeading: 'Розподіл ролей на фото',
+      roleRightDetail: 'Праворуч на фото (Олег Ківшар) — головний з коду та розробки: архітектура застосунку, інтерфейс, інтерактивна 3D-графіка, ШІ та серверна частина.',
+      roleLeftDetail: 'Ліворуч на фото — відповідав за захист проєкту: підготовка доповіді, презентація роботи, аргументація та представлення захисту даних.',
       principle1Title: 'Аналітика замість заборон',
       principle1Body: 'Нейтральне відображення ваших звичок без повчань. Ви самі визначаєте ціль і керуєте кожним записом.',
       privacyBtn: 'Політика конфіденційності та дані',
@@ -1859,6 +1887,13 @@ export const CORE_LOCALES: Record<LangCode, CoreLocale> = {
       p2: 'يجمع التطبيق بين تتبع وقت الشاشة والمزاج يومياً، وتقييم ذاتي من 10 أسئلة، ودروس حول الدوبامين والخوارزميات، إضافة إلى مؤقت التركيز وتمارين التنفس.',
       quote: '«بضع دقائق واعية يومياً كفيلة بتغيير طريقة استخدامنا للهاتف وما يتبقى لنا من وقت حقيقي.»',
       creatorRole: 'المصمم والمطور',
+      photoLeftBadge: 'على يسار الصورة',
+      photoLeftTitle: 'الدفاع عن المشروع والعرض التقديمي',
+      photoRightBadge: 'على يمين الصورة · أوليغ كيفشار',
+      photoRightTitle: 'المسؤول الرئيسي عن الكود والتطوير',
+      rolesHeading: 'توزيع الأدوار في الصورة',
+      roleRightDetail: 'على يمين الصورة (أوليغ كيفشار) — المسؤول الرئيسي عن البرمجة والتطوير: هندسة التطبيق، كتابة الكود، رسوميات 3D WebGL، دمج الذكاء الاصطناعي والخادم.',
+      roleLeftDetail: 'على يسار الصورة — تولّى الدفاع عن المشروع: إعداد العرض التقديمي، مناقشة العمل، وتقديم منظومة الأمان وحماية البيانات.',
       principle1Title: 'تحليل موضوعي بدلاً من المنع',
       principle1Body: 'عرض محايد لعاداتك دون لوم. أنت تحدد هدفك اليومي وتحتفظ بالسيطرة الكاملة على كل سجل.',
       privacyBtn: 'عرض سياسة الخصوصية والبيانات',
@@ -2298,6 +2333,13 @@ export const CORE_LOCALES: Record<LangCode, CoreLocale> = {
       p2: 'Uygulama; günlük ekran süresi ve ruh hali takibini, 10 soruluk öz değerlendirmeyi, dopamin ve algoritmalar derslerini, odak zamanlayıcısını ve nefes egzersizlerini bir araya getirir.',
       quote: '“Günde yalnızca birkaç bilinçli dakika bile telefonumuzu nasıl kullandığımızı ve kendimize ne kadar gerçek zaman ayırdığımızı değiştirir.”',
       creatorRole: 'Tasarımcı ve Geliştirici',
+      photoLeftBadge: 'Fotoğrafta solda',
+      photoLeftTitle: 'Proje Savunması ve Sunum',
+      photoRightBadge: 'Fotoğrafta sağda · Oleh Kivshar',
+      photoRightTitle: 'Baş Yazılımcı ve Geliştirici',
+      rolesHeading: 'Fotoğraftaki Görev Dağılımı',
+      roleRightDetail: 'Fotoğrafta sağdaki kişi (Oleh Kivshar) — kodlama ve geliştirmeden sorumlu baş geliştirici: uygulama mimarisi, arayüz, 3D WebGL grafikler, yapay zeka ve sunucu altyapısı.',
+      roleLeftDetail: 'Fotoğrafta soldaki kişi — proje savunmasından sorumlu: sunum hazırlığı, projenin savunulması ve veri güvenliği yaklaşımının aktarılması.',
       principle1Title: 'Yasak Yerine Tarafsız Analiz',
       principle1Body: 'Yargılamadan alışkanlıklarınızı gösterir. Günlük hedefinizi kendiniz belirler ve tüm kayıtlarınızı yönetirsiniz.',
       privacyBtn: 'Gizlilik ve Veri Politikası',

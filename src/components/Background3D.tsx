@@ -15,15 +15,18 @@ interface PersistedOrbState {
   normY: number;
   vx: number;
   vy: number;
+  wanderPhase: number;
   rotX: number;
   rotY: number;
   rotZ: number;
   colorPhase: number;
   sloshX?: number;
   sloshZ?: number;
+  sloshVx?: number;
+  sloshVz?: number;
 }
 
-const ORB_STORAGE_KEY = 'social-buddy-orb-state-v3';
+const ORB_STORAGE_KEY = 'social-buddy-orb-state-v4';
 
 function readPersistedOrb(): PersistedOrbState | null {
   try {
@@ -36,19 +39,25 @@ function readPersistedOrb(): PersistedOrbState | null {
       Number.isFinite(parsed.normX) &&
       Number.isFinite(parsed.normY)
     ) {
-      const vx = typeof parsed.vx === 'number' && Number.isFinite(parsed.vx) ? parsed.vx : 0.42;
-      const vy = typeof parsed.vy === 'number' && Number.isFinite(parsed.vy) ? parsed.vy : 0.28;
+      const vx = typeof parsed.vx === 'number' && Number.isFinite(parsed.vx) ? parsed.vx : 0.46;
+      const vy = typeof parsed.vy === 'number' && Number.isFinite(parsed.vy) ? parsed.vy : 0.30;
       return {
         normX: Math.max(-0.88, Math.min(0.88, parsed.normX)),
         normY: Math.max(-0.88, Math.min(0.88, parsed.normY)),
-        vx: Math.hypot(vx, vy) < 0.08 ? 0.36 : vx,
-        vy: Math.hypot(vx, vy) < 0.08 ? 0.24 : vy,
+        vx: Math.hypot(vx, vy) < 0.08 ? 0.42 : vx,
+        vy: Math.hypot(vx, vy) < 0.08 ? 0.28 : vy,
+        wanderPhase:
+          typeof parsed.wanderPhase === 'number' && Number.isFinite(parsed.wanderPhase)
+            ? parsed.wanderPhase
+            : 0.8,
         rotX: typeof parsed.rotX === 'number' && Number.isFinite(parsed.rotX) ? parsed.rotX : 0.2,
         rotY: typeof parsed.rotY === 'number' && Number.isFinite(parsed.rotY) ? parsed.rotY : 0.4,
         rotZ: typeof parsed.rotZ === 'number' && Number.isFinite(parsed.rotZ) ? parsed.rotZ : 0,
         colorPhase: typeof parsed.colorPhase === 'number' && Number.isFinite(parsed.colorPhase) ? parsed.colorPhase : 0,
-        sloshX: typeof parsed.sloshX === 'number' && Number.isFinite(parsed.sloshX) ? parsed.sloshX : 0,
-        sloshZ: typeof parsed.sloshZ === 'number' && Number.isFinite(parsed.sloshZ) ? parsed.sloshZ : 0,
+        sloshX: typeof parsed.sloshX === 'number' && Number.isFinite(parsed.sloshX) ? parsed.sloshX : 0.08,
+        sloshZ: typeof parsed.sloshZ === 'number' && Number.isFinite(parsed.sloshZ) ? parsed.sloshZ : 0.05,
+        sloshVx: typeof parsed.sloshVx === 'number' && Number.isFinite(parsed.sloshVx) ? parsed.sloshVx : 0,
+        sloshVz: typeof parsed.sloshVz === 'number' && Number.isFinite(parsed.sloshVz) ? parsed.sloshVz : 0,
       };
     }
   } catch {
@@ -137,16 +146,15 @@ function buildFallbackSegmentedRing(
   return geo;
 }
 
-// Polar disk geometry for the free upper liquid meniscus & wave surface
+// Polar disk geometry for the free upper liquid meniscus & rolling wave surface
 function buildMeniscusDiskGeometry(radialSteps: number, angularSteps: number): THREE.BufferGeometry {
   const positions: number[] = [0, 0, 0];
   const uvs: number[] = [0, 0];
   const indices: number[] = [];
 
   for (let rIdx = 1; rIdx <= radialSteps; rIdx++) {
-    // Cluster radial rings slightly denser near outer meniscus edge (r -> 1)
     const t = rIdx / radialSteps;
-    const r = Math.pow(t, 0.82) * 1.03;
+    const r = Math.pow(t, 0.82) * 1.04;
     for (let aIdx = 0; aIdx < angularSteps; aIdx++) {
       const ang = (aIdx / angularSteps) * Math.PI * 2;
       const x = Math.cos(ang) * r;
@@ -156,13 +164,11 @@ function buildMeniscusDiskGeometry(radialSteps: number, angularSteps: number): T
     }
   }
 
-  // Center fan
   for (let aIdx = 0; aIdx < angularSteps; aIdx++) {
     const nextA = (aIdx + 1) % angularSteps;
     indices.push(0, 1 + aIdx, 1 + nextA);
   }
 
-  // Concentric quads
   for (let rIdx = 1; rIdx < radialSteps; rIdx++) {
     const ringStart = 1 + (rIdx - 1) * angularSteps;
     const nextRingStart = 1 + rIdx * angularSteps;
@@ -248,7 +254,7 @@ const AURORA_FRAGMENT_SHADER = `
   void main() {
     vec2 uv = vUv;
     vec2 aspectUv = vec2((uv.x - 0.5) * (uResolution.x / max(1.0, uResolution.y)), uv.y - 0.5);
-    vec2 parallaxUv = uv + (uPointer * 0.016);
+    vec2 parallaxUv = uv + (uPointer * 0.014);
 
     float r1 = auroraRibbon(parallaxUv, 0.4, 0.14, 0.34, 0.68);
     float r2 = auroraRibbon(parallaxUv, 2.1, -0.11, 0.28, 0.56);
@@ -335,7 +341,6 @@ const CORE_FRAGMENT_SHADER = `
     );
   }
 
-  // Procedural techno-glyph micro-engraving pattern
   float microEngraving(vec3 p) {
     vec3 n = normalize(p + vec3(1e-5));
     float theta = atan(n.z, n.x);
@@ -349,7 +354,6 @@ const CORE_FRAGMENT_SHADER = `
 
   void main() {
     float engrave = microEngraving(vLocalPos * 2.4);
-    // Screen-space derivative bump mapping for crisp metallic relief edges
     vec3 dpdx = dFdx(vOrbPos);
     vec3 dpdy = dFdy(vOrbPos);
     float dhdx = dFdx(engrave);
@@ -361,7 +365,6 @@ const CORE_FRAGMENT_SHADER = `
     float reliefHeight = vUv.x;
     float glyphMask = clamp(vUv.y + smoothstep(0.62, 0.88, engrave) * 0.45, 0.0, 1.0);
 
-    // Rich reference palette: deep cobalt sapphire, iridescent turquoise, luminous golden-amber
     vec3 deepCobalt = vec3(0.04, 0.16, 0.48);
     vec3 royalBlue  = vec3(0.09, 0.36, 0.82);
     vec3 turquoise  = vec3(0.04, 0.78, 0.82);
@@ -373,7 +376,6 @@ const CORE_FRAGMENT_SHADER = `
     vec3 armorBase = mix(turquoise, deepCobalt, pow(iridShift, 0.75));
     armorBase = mix(armorBase, royalBlue, smoothstep(0.42, 0.72, reliefHeight));
 
-    // Golden-amber & cyan glowing glyph conduits inside carved channels
     float pulse = 0.72 + 0.28 * sin(uTime * 2.4 + vLocalPos.y * 9.0 + vLocalPos.x * 7.0);
     vec3 grooveColor = mix(turquoise, goldAmber, smoothstep(0.32, 0.78, glyphMask));
     vec3 baseAlbedo = mix(armorBase, grooveColor, glyphMask * 0.85);
@@ -384,7 +386,6 @@ const CORE_FRAGMENT_SHADER = `
       baseAlbedo = mix(baseAlbedo, vec3(0.95, 0.32, 0.28), clamp(-uMood, 0.0, 1.0) * 0.35);
     }
 
-    // Studio 3-point metallic lighting
     vec3 L1 = normalize(vec3(0.55, 0.72, 0.62));
     vec3 L2 = normalize(vec3(-0.68, 0.35, 0.52));
     vec3 L3 = normalize(vec3(0.25, -0.78, 0.45));
@@ -405,14 +406,13 @@ const CORE_FRAGMENT_SHADER = `
     lit += mix(goldAmber, turquoise, 0.5) * glyphMask * pulse * 0.42;
     lit += mix(turquoise, goldAmber, 0.35) * rim * 0.48;
 
-    // Underwater caustics & refraction tint when submerged below sloshing liquid plane
     float signedSubmerge = dot(vOrbPos, uLiquidNormal) - uFillHeight;
     if (signedSubmerge < 0.0) {
       float depthFactor = clamp(-signedSubmerge * 4.5, 0.0, 1.0);
-      float cWave1 = sin(vOrbPos.x * 26.0 + uTime * 4.2 + sin(vOrbPos.z * 19.0 - uTime * 3.1));
-      float cWave2 = cos(vOrbPos.z * 24.0 - uTime * 3.7 + cos(vOrbPos.x * 21.0 + uTime * 2.9));
-      float caustic = pow(clamp(cWave1 * cWave2 * 0.5 + 0.5, 0.0, 1.0), 3.0);
-      lit = mix(lit, lit * vec3(0.68, 0.96, 1.04) + turquoise * caustic * 0.52, depthFactor * 0.72);
+      float cWave1 = sin(vOrbPos.x * 26.0 + uTime * 5.2 + sin(vOrbPos.z * 19.0 - uTime * 4.1));
+      float cWave2 = cos(vOrbPos.z * 24.0 - uTime * 4.7 + cos(vOrbPos.x * 21.0 + uTime * 3.8));
+      float caustic = pow(clamp(cWave1 * cWave2 * 0.5 + 0.5, 0.0, 1.0), 2.6);
+      lit = mix(lit, lit * vec3(0.68, 0.96, 1.04) + turquoise * caustic * 0.62, depthFactor * 0.76);
     }
 
     lit *= mix(0.95, 1.08, uIsDark);
@@ -421,13 +421,14 @@ const CORE_FRAGMENT_SHADER = `
 `;
 
 // ============================================================================
-// 3. PARTIAL-FILL SLOSHING LIQUID BOWL & FREE MENISCUS WAVE SHADERS
+// 3. LIVELY ROLLING, SLOSHING & BUBBLING PARTIAL-FILL LIQUID SHADERS
 // ============================================================================
 const SHARED_WAVE_GLSL = `
   uniform float uTime;
   uniform float uLiqRadius;
   uniform float uFillHeight;
   uniform float uSloshEnergy;
+  uniform float uHoverAgitation;
   uniform vec3 uLiquidNormal;
   uniform vec3 uTangentU;
   uniform vec3 uTangentV;
@@ -441,23 +442,35 @@ const SHARED_WAVE_GLSL = `
     float sliceMaxR = sqrt(max(0.02, 1.0 - hRatio * hRatio));
     outRNorm = length(planeXY) / sliceMaxR;
 
-    // Primary sloshing gravity waves + lively capillary ripples
-    float amp = 0.012 + 0.062 * uSloshEnergy;
-    float w1 = sin(planeXY.x * 4.8 + uTime * 3.9) * cos(planeXY.y * 3.9 - uTime * 3.2) * amp;
-    float w2 = sin((planeXY.x * 8.4 - planeXY.y * 7.1) + uTime * 5.6) * (0.007 + 0.026 * uSloshEnergy);
-    float w3 = cos((planeXY.x * 6.2 + planeXY.y * 9.3) - uTime * 4.7) * (0.005 + 0.018 * uSloshEnergy);
+    // Expressive rolling waves + cross-swell + bubbling surface boil
+    float rollAmp1 = 0.036 + 0.086 * uSloshEnergy + 0.052 * uHoverAgitation;
+    float rollAmp2 = 0.022 + 0.048 * uSloshEnergy + 0.034 * uHoverAgitation;
+    float boilAmp  = 0.012 + 0.018 * uSloshEnergy + 0.034 * uHoverAgitation;
 
-    // Concentric droplet splash rings
+    float wRoll1 = sin(planeXY.x * 4.1 + uTime * 4.5) * cos(planeXY.y * 3.3 - uTime * 3.7) * rollAmp1;
+    float wRoll2 = cos((planeXY.x * 6.4 - planeXY.y * 5.7) - uTime * 5.8) * rollAmp2;
+    // Rapid localized bubbling ("бульканье") ripples across the surface
+    float wBoil  = sin(planeXY.x * 13.5 + uTime * 8.6) * cos(planeXY.y * 12.6 - uTime * 7.9) * boilAmp;
+
+    // Concentric bubble-pop & droplet-reentry splash rings
     float sDist = length(planeXY - uSplashCenter);
-    float splash = sin(sDist * 24.0 - uSplashAge * 15.0)
-      * exp(-sDist * 4.2)
-      * exp(-uSplashAge * 2.6)
+    float splash = sin(sDist * 23.0 - uSplashAge * 16.5)
+      * exp(-sDist * 3.6)
+      * exp(-uSplashAge * 2.3)
       * uSplashAmp;
 
-    // Realistic upward capillary meniscus wetting the inner glass wall
-    float meniscus = smoothstep(0.74, 1.0, clamp(outRNorm, 0.0, 1.08)) * (0.034 + 0.016 * uSloshEnergy);
+    // Secondary autonomous bubbling ring center
+    vec2 autoBubblePos = vec2(sin(uTime * 1.9) * 0.36, cos(uTime * 2.3) * 0.36);
+    float bDist = length(planeXY - autoBubblePos);
+    float autoBoilRing = sin(bDist * 26.0 - uTime * 13.5)
+      * exp(-bDist * 5.2)
+      * (0.012 + 0.022 * uHoverAgitation);
 
-    return (w1 + w2 + w3 + splash + meniscus) * uLiqRadius;
+    // Upward capillary meniscus wetting the inner glass wall
+    float meniscus = smoothstep(0.70, 1.0, clamp(outRNorm, 0.0, 1.08))
+      * (0.042 + 0.022 * uSloshEnergy + 0.015 * uHoverAgitation);
+
+    return (wRoll1 + wRoll2 + wBoil + splash + autoBoilRing + meniscus) * uLiqRadius;
   }
 `;
 
@@ -490,12 +503,15 @@ const LIQUID_BOWL_FRAGMENT_SHADER = `
   uniform float uIsBackFace;
   ${SHARED_WAVE_GLSL}
 
+  float hash2(vec2 p) {
+    return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
+  }
+
   void main() {
     float rNorm = 0.0;
     float waveH = evalLiquidWave(vOrbPos, rNorm);
     float surfaceDist = dot(vOrbPos, uLiquidNormal) - (uFillHeight + waveH);
 
-    // Discard everything in the upper empty air chamber above the sloshing wave meniscus!
     if (surfaceDist > 0.0) {
       discard;
     }
@@ -503,15 +519,14 @@ const LIQUID_BOWL_FRAGMENT_SHADER = `
     vec3 N = normalize(vNormal) * (uIsBackFace > 0.5 ? -1.0 : 1.0);
     vec3 V = normalize(vViewDir);
     float NdotV = abs(dot(N, V));
-    float fresnel = pow(1.0 - clamp(NdotV, 0.0, 1.0), 2.5);
+    float fresnel = pow(1.0 - clamp(NdotV, 0.0, 1.0), 2.4);
 
-    // Depth below free surface drives Beer-Lambert absorption from bright turquoise/emerald to deep cobalt
     float depthNorm = clamp(-surfaceDist / (uLiqRadius * 0.82), 0.0, 1.0);
 
-    vec3 surfaceAqua = vec3(0.06, 0.88, 0.84);
-    vec3 midEmerald  = vec3(0.04, 0.68, 0.66);
-    vec3 deepSapphire = vec3(0.05, 0.24, 0.68);
-    vec3 goldenGlint = vec3(0.98, 0.78, 0.24);
+    vec3 surfaceAqua  = vec3(0.08, 0.92, 0.86);
+    vec3 midEmerald   = vec3(0.04, 0.70, 0.68);
+    vec3 deepSapphire = vec3(0.05, 0.25, 0.70);
+    vec3 goldenGlint  = vec3(0.98, 0.78, 0.24);
 
     vec3 liqCol = mix(surfaceAqua, midEmerald, smoothstep(0.0, 0.45, depthNorm));
     liqCol = mix(liqCol, deepSapphire, smoothstep(0.38, 1.0, depthNorm));
@@ -522,30 +537,43 @@ const LIQUID_BOWL_FRAGMENT_SHADER = `
       liqCol = mix(liqCol, vec3(0.88, 0.24, 0.38), clamp(-uMood, 0.0, 1.0) * 0.35);
     }
 
-    // Animated internal volumetric caustics
-    float c1 = sin(vOrbPos.x * 19.0 + uTime * 3.4 + cos(vOrbPos.y * 15.0 - uTime * 2.6));
-    float c2 = cos(vOrbPos.z * 17.0 - uTime * 3.1 + sin(vOrbPos.x * 14.0 + uTime * 2.3));
-    float caustics = pow(clamp(c1 * c2 * 0.5 + 0.5, 0.0, 1.0), 3.2);
+    // Dynamic internal caustics
+    float c1 = sin(vOrbPos.x * 19.0 + uTime * 4.4 + cos(vOrbPos.y * 15.0 - uTime * 3.4));
+    float c2 = cos(vOrbPos.z * 17.0 - uTime * 4.0 + sin(vOrbPos.x * 14.0 + uTime * 3.1));
+    float caustics = pow(clamp(c1 * c2 * 0.5 + 0.5, 0.0, 1.0), 2.8);
 
-    // Bright capillary meniscus rim right where liquid meets the glass wall & air
-    float meniscusBand = 1.0 - smoothstep(0.0, 0.052 * uLiqRadius, -surfaceDist);
+    // Sparkling rising micro-bubble streams inside the liquid ("бульканье")
+    vec2 bubbleGridUv = vec2(
+      atan(vOrbPos.z, vOrbPos.x) * 6.5 + sin(vOrbPos.y * 12.0 + uTime * 3.2) * 0.35,
+      (vOrbPos.y / max(0.001, uLiqRadius)) * 9.0 - uTime * (2.8 + 1.8 * uHoverAgitation)
+    );
+    vec2 bCell = floor(bubbleGridUv);
+    vec2 bFrac = fract(bubbleGridUv) - 0.5;
+    float bSeed = hash2(bCell);
+    float bRadius = 0.12 + 0.14 * fract(bSeed * 13.7);
+    float microBubble = smoothstep(bRadius, bRadius * 0.35, length(bFrac))
+      * step(0.58 - 0.22 * uHoverAgitation, bSeed)
+      * (1.0 - smoothstep(0.0, 0.05 * uLiqRadius, -surfaceDist));
+
+    float meniscusBand = 1.0 - smoothstep(0.0, 0.058 * uLiqRadius, -surfaceDist);
 
     vec3 L1 = normalize(vec3(0.52, 0.78, 0.58));
     vec3 H1 = normalize(L1 + V);
     float spec = pow(max(0.0, dot(N, H1)), 64.0);
 
     vec3 col = liqCol * (0.78 + 0.28 * NdotV);
-    col += mix(surfaceAqua, goldenGlint, 0.28) * caustics * (0.34 - 0.16 * depthNorm);
-    col += mix(surfaceAqua, vec3(0.88, 0.99, 1.0), 0.55) * meniscusBand * 0.72;
+    col += mix(surfaceAqua, goldenGlint, 0.28) * caustics * (0.38 - 0.15 * depthNorm);
+    col += vec3(0.84, 0.99, 1.0) * microBubble * 0.78;
+    col += mix(surfaceAqua, vec3(0.90, 1.0, 1.0), 0.58) * meniscusBand * 0.78;
     col += mix(surfaceAqua, vec3(1.0), 0.6) * fresnel * 0.48;
     col += vec3(0.95, 1.0, 1.0) * spec * (uIsBackFace > 0.5 ? 0.22 : 0.75);
 
     col *= mix(0.94, 1.06, uIsDark);
 
     float baseAlpha = uIsBackFace > 0.5
-      ? mix(0.30, 0.52, depthNorm)
-      : mix(0.42, 0.74, depthNorm * 0.7 + fresnel * 0.3);
-    float alpha = clamp(baseAlpha + meniscusBand * 0.26 + spec * 0.35, 0.0, 0.92);
+      ? mix(0.32, 0.54, depthNorm)
+      : mix(0.44, 0.76, depthNorm * 0.7 + fresnel * 0.3);
+    float alpha = clamp(baseAlpha + meniscusBand * 0.28 + microBubble * 0.28 + spec * 0.35, 0.0, 0.93);
 
     gl_FragColor = vec4(col, alpha);
   }
@@ -595,14 +623,13 @@ const MENISCUS_FRAGMENT_SHADER = `
   uniform float uIsDark;
   uniform float uMood;
   uniform float uSloshEnergy;
+  uniform float uHoverAgitation;
 
   void main() {
-    // Clip cleanly to the inner glass sphere radius
-    if (length(vOrbPos) > uLiqRadius * 1.004) {
+    if (length(vOrbPos) > uLiqRadius * 1.005) {
       discard;
     }
 
-    // Exact wave surface normal from screen-space derivatives of displaced 3D surface!
     vec3 dx = dFdx(vOrbPos);
     vec3 dy = dFdy(vOrbPos);
     vec3 worldN = normalize(cross(dx, dy));
@@ -611,16 +638,16 @@ const MENISCUS_FRAGMENT_SHADER = `
 
     vec3 V = normalize(vViewDir);
     float NdotV = abs(dot(viewN, V));
-    float fresnel = pow(1.0 - clamp(NdotV, 0.0, 1.0), 2.4);
+    float fresnel = pow(1.0 - clamp(NdotV, 0.0, 1.0), 2.3);
 
-    vec3 crestCyan   = vec3(0.16, 0.95, 0.90);
-    vec3 midTurquoise = vec3(0.05, 0.72, 0.78);
-    vec3 troughBlue  = vec3(0.06, 0.34, 0.80);
-    vec3 goldShimmer = vec3(0.99, 0.82, 0.30);
+    vec3 crestCyan    = vec3(0.20, 0.97, 0.92);
+    vec3 midTurquoise = vec3(0.05, 0.74, 0.80);
+    vec3 troughBlue   = vec3(0.06, 0.34, 0.82);
+    vec3 goldShimmer  = vec3(0.99, 0.82, 0.30);
 
-    float crestFactor = clamp(vWaveH / (0.045 * uLiqRadius) * 0.5 + 0.5, 0.0, 1.0);
-    vec3 surfCol = mix(troughBlue, midTurquoise, smoothstep(0.0, 0.55, crestFactor));
-    surfCol = mix(surfCol, crestCyan, smoothstep(0.5, 1.0, crestFactor));
+    float crestFactor = clamp(vWaveH / (0.065 * uLiqRadius) * 0.5 + 0.5, 0.0, 1.0);
+    vec3 surfCol = mix(troughBlue, midTurquoise, smoothstep(0.0, 0.52, crestFactor));
+    surfCol = mix(surfCol, crestCyan, smoothstep(0.48, 1.0, crestFactor));
 
     if (uMood > 0.15) {
       surfCol = mix(surfCol, vec3(0.10, 0.90, 0.58), clamp(uMood, 0.0, 1.0) * 0.35);
@@ -628,39 +655,38 @@ const MENISCUS_FRAGMENT_SHADER = `
       surfCol = mix(surfCol, vec3(0.92, 0.28, 0.40), clamp(-uMood, 0.0, 1.0) * 0.35);
     }
 
-    // Shimmering capillary interference & dual studio highlights on the free water surface
     vec3 L1 = normalize(vec3(0.48, 0.82, 0.55));
     vec3 L2 = normalize(vec3(-0.62, 0.45, 0.48));
-    float spec1 = pow(max(0.0, dot(viewN, normalize(L1 + V))), 72.0);
-    float spec2 = pow(max(0.0, dot(viewN, normalize(L2 + V))), 32.0);
+    float spec1 = pow(max(0.0, dot(viewN, normalize(L1 + V))), 68.0);
+    float spec2 = pow(max(0.0, dot(viewN, normalize(L2 + V))), 28.0);
 
-    float edgeMeniscus = smoothstep(0.78, 0.99, vRNorm);
-    float rippleFoam = smoothstep(0.72, 1.0, crestFactor) * (0.25 + 0.45 * uSloshEnergy);
+    float edgeMeniscus = smoothstep(0.76, 0.99, vRNorm);
+    float rippleFoam = smoothstep(0.66, 0.98, crestFactor)
+      * (0.30 + 0.42 * uSloshEnergy + 0.35 * uHoverAgitation);
 
     vec3 col = surfCol * (0.82 + 0.25 * NdotV);
-    col += mix(crestCyan, goldShimmer, 0.35) * spec2 * 0.55;
-    col += vec3(0.96, 1.0, 1.0) * spec1 * 1.15;
-    col += vec3(0.72, 0.98, 1.0) * edgeMeniscus * 0.58;
-    col += vec3(0.85, 1.0, 0.98) * rippleFoam;
-    col += crestCyan * fresnel * 0.45;
+    col += mix(crestCyan, goldShimmer, 0.35) * spec2 * 0.58;
+    col += vec3(0.96, 1.0, 1.0) * spec1 * 1.18;
+    col += vec3(0.75, 0.99, 1.0) * edgeMeniscus * 0.62;
+    col += vec3(0.88, 1.0, 0.99) * rippleFoam;
+    col += crestCyan * fresnel * 0.48;
     col *= mix(0.94, 1.06, uIsDark);
 
-    float alpha = clamp(0.62 + fresnel * 0.24 + edgeMeniscus * 0.22 + spec1 * 0.4, 0.0, 0.95);
+    float alpha = clamp(0.64 + fresnel * 0.24 + edgeMeniscus * 0.22 + rippleFoam * 0.18 + spec1 * 0.4, 0.0, 0.96);
     gl_FragColor = vec4(col, alpha);
   }
 `;
 
 // ============================================================================
-// 4. FLYING REFRACTIVE DROPLETS & METABALL CLUSTERS SHADER
+// 4. RISING SUBMERGED BUBBLES & FLYING REFRACTIVE SPLASH DROPLETS SHADER
 // ============================================================================
 const DROPLET_VERTEX_SHADER = `
   varying vec3 vNormal;
   varying vec3 vViewDir;
-  varying vec3 vLocalNormal;
   varying float vSeed;
+  varying float vIsBubble;
 
   void main() {
-    vLocalNormal = normal;
     #ifdef USE_INSTANCING
       vec4 worldPos = modelMatrix * instanceMatrix * vec4(position, 1.0);
       mat3 instMat3 = mat3(instanceMatrix);
@@ -671,6 +697,13 @@ const DROPLET_VERTEX_SHADER = `
       vec3 transformedNormal = normalMatrix * normal;
       vSeed = 0.5;
     #endif
+
+    #ifdef USE_INSTANCING_COLOR
+      vIsBubble = instanceColor.r;
+    #else
+      vIsBubble = 0.0;
+    #endif
+
     vec4 mvPos = viewMatrix * worldPos;
     vNormal = normalize(transformedNormal);
     vViewDir = normalize(-mvPos.xyz);
@@ -683,8 +716,8 @@ const DROPLET_FRAGMENT_SHADER = `
 
   varying vec3 vNormal;
   varying vec3 vViewDir;
-  varying vec3 vLocalNormal;
   varying float vSeed;
+  varying float vIsBubble;
 
   uniform float uTime;
   uniform float uIsDark;
@@ -693,9 +726,24 @@ const DROPLET_FRAGMENT_SHADER = `
     vec3 N = normalize(vNormal);
     vec3 V = normalize(vViewDir);
     float NdotV = clamp(dot(N, V), 0.0, 1.0);
-    float fresnel = pow(1.0 - NdotV, 2.4);
 
-    // Refractive internal caustic color across turquoise, emerald, cobalt & gold
+    vec3 L1 = normalize(vec3(0.52, 0.80, 0.60));
+    vec3 L2 = normalize(vec3(-0.60, -0.45, 0.65));
+    float specMain = pow(max(0.0, dot(N, normalize(L1 + V))), 95.0);
+    float specBack = pow(max(0.0, dot(N, normalize(L2 + V))), 28.0);
+
+    // Mode 1: Submerged rising gas/water bubble ("бульканье" inside the lower liquid)
+    if (vIsBubble > 0.5) {
+      float bubbleRim = pow(1.0 - NdotV, 1.85);
+      vec3 bubbleCol = mix(vec3(0.32, 0.96, 0.98), vec3(0.92, 1.0, 1.0), bubbleRim);
+      bubbleCol += vec3(1.0) * specMain * 1.6 + vec3(0.65, 0.98, 1.0) * specBack * 0.55;
+      float bAlpha = clamp(0.14 + bubbleRim * 0.78 + specMain * 0.85, 0.0, 0.96);
+      gl_FragColor = vec4(bubbleCol * mix(0.95, 1.08, uIsDark), bAlpha);
+      return;
+    }
+
+    // Mode 2: Refractive flying liquid droplets & metaballs in the upper air chamber
+    float fresnel = pow(1.0 - NdotV, 2.4);
     vec3 refrDir = refract(-V, N, 0.75);
     float swirl = 0.5 + 0.5 * sin(refrDir.x * 5.0 + refrDir.y * 4.0 + uTime * 2.8 + vSeed * 6.28);
 
@@ -706,11 +754,6 @@ const DROPLET_FRAGMENT_SHADER = `
     vec3 bodyCol = mix(cCobalt, cAqua, swirl);
     bodyCol = mix(bodyCol, cGold, smoothstep(0.75, 1.0, swirl) * 0.48);
 
-    vec3 L1 = normalize(vec3(0.52, 0.80, 0.60));
-    vec3 L2 = normalize(vec3(-0.60, -0.45, 0.65));
-    float specMain = pow(max(0.0, dot(N, normalize(L1 + V))), 90.0);
-    float specBack = pow(max(0.0, dot(N, normalize(L2 + V))), 26.0);
-    // Internal focused caustic hotspot opposite the light (water-drop lens effect!)
     float lensFocus = pow(max(0.0, dot(-N, L1)), 4.0) * (1.0 - fresnel);
 
     vec3 col = bodyCol * (0.55 + 0.45 * lensFocus);
@@ -720,14 +763,13 @@ const DROPLET_FRAGMENT_SHADER = `
     col += vec3(1.0) * specMain * 1.45;
     col *= mix(0.95, 1.08, uIsDark);
 
-    // Clear liquid drop center + crisp luminous Fresnel rim & specular glint
-    float alpha = clamp(0.38 + fresnel * 0.54 + specMain * 0.65 + lensFocus * 0.22, 0.0, 0.96);
+    float alpha = clamp(0.40 + fresnel * 0.54 + specMain * 0.65 + lensFocus * 0.22, 0.0, 0.96);
     gl_FragColor = vec4(col, alpha);
   }
 `;
 
 // ============================================================================
-// 5. THICK OPTICAL BOROSILICATE GLASS SHELL SHADER (NO CLOUDY GREY FILL!)
+// 5. THICK OPTICAL BOROSILICATE GLASS SHELL SHADER
 // ============================================================================
 const GLASS_SHELL_VERTEX_SHADER = `
   varying vec3 vNormal;
@@ -739,7 +781,6 @@ const GLASS_SHELL_VERTEX_SHADER = `
 
   void main() {
     vLocalPos = position;
-    // Detect elastic cursor dent depth from deviation below rest radius
     float rDiff = clamp((uOrbRadius - length(position)) / max(0.001, uOrbRadius * 0.25), 0.0, 1.0);
     vDentAmount = rDiff;
 
@@ -768,7 +809,6 @@ const GLASS_SHELL_FRAGMENT_SHADER = `
     float NdotV = clamp(dot(N, V), 0.0, 1.0);
 
     if (uIsBackFace > 0.5) {
-      // Subtle internal back-wall reflection & inner wall thickness band
       float innerRim = pow(1.0 - NdotV, 3.6);
       vec3 backCol = mix(vec3(0.12, 0.65, 0.85), vec3(0.45, 0.85, 1.0), innerRim);
       float backAlpha = innerRim * mix(0.14, 0.22, uIsDark);
@@ -776,25 +816,19 @@ const GLASS_SHELL_FRAGMENT_SHADER = `
       return;
     }
 
-    // Thick optical glass signature:
-    // 1) Ultra-clear center (alpha ~ 0.025) so core, air pocket, water & droplets are 100% crisp!
-    // 2) Double optical rim at grazing angles: inner dark/cyan refraction ring + outer bright Fresnel edge
     float rimOuter = pow(1.0 - NdotV, 4.4);
     float rimMid   = smoothstep(0.46, 0.14, NdotV) * smoothstep(0.03, 0.16, NdotV);
     float wallBand = pow(1.0 - NdotV, 2.2) * 0.22;
 
-    // Chromatic dispersion tint along the thick glass bevel
     vec3 dispColor = vec3(
       pow(1.0 - NdotV, 3.6) * 0.72,
       pow(1.0 - NdotV, 4.1) * 0.96,
       pow(1.0 - NdotV, 4.7) * 1.12
     );
 
-    // Studio curved softbox window reflection (top-left) & warm secondary rim bounce (bottom-right)
     vec3 R = reflect(-V, N);
     vec3 studioKeyDir = normalize(vec3(-0.48, 0.68, 0.55));
     float softboxDot = max(0.0, dot(R, studioKeyDir));
-    // Crisp softbox window edge with subtle curved pane bar
     float windowHighlight = smoothstep(0.84, 0.93, softboxDot) * (0.85 + 0.15 * sin(R.x * 18.0));
     float pinpointSpec = pow(max(0.0, dot(N, normalize(vec3(0.52, 0.78, 0.62) + V))), 140.0);
 
@@ -802,7 +836,7 @@ const GLASS_SHELL_FRAGMENT_SHADER = `
     float warmSpec = pow(max(0.0, dot(R, warmBounceDir)), 22.0);
 
     vec3 cyanEdge = mix(vec3(0.22, 0.82, 0.96), vec3(0.86, 0.97, 1.0), rimOuter);
-    vec3 dentGlow = vec3(0.20, 0.94, 0.88) * vDentAmount * 0.65;
+    vec3 dentGlow = vec3(0.20, 0.94, 0.88) * vDentAmount * 0.75;
 
     vec3 glassCol = cyanEdge * (rimOuter * 1.15 + rimMid * 0.42 + wallBand);
     glassCol += dispColor * 0.35;
@@ -810,7 +844,6 @@ const GLASS_SHELL_FRAGMENT_SHADER = `
     glassCol += vec3(1.0, 0.82, 0.44) * warmSpec * 0.36;
     glassCol += dentGlow;
 
-    // In light mode, add a razor-thin dark-cobalt optical contour right at the silhouette so glass pops against pale backgrounds!
     float lightModeContour = (1.0 - uIsDark) * smoothstep(0.28, 0.04, NdotV) * 0.36;
     glassCol = mix(glassCol, vec3(0.08, 0.32, 0.58), lightModeContour * (1.0 - windowHighlight));
 
@@ -821,13 +854,16 @@ const GLASS_SHELL_FRAGMENT_SHADER = `
       + windowHighlight * 0.58
       + pinpointSpec * 0.85
       + warmSpec * 0.20
-      + vDentAmount * 0.28;
+      + vDentAmount * 0.32;
 
     gl_FragColor = vec4(glassCol, clamp(alpha, 0.0, 0.96));
   }
 `;
 
-interface DropletState {
+type ParticleRole = 'bubble' | 'splash' | 'cluster';
+
+interface FluidParticleState {
+  role: ParticleRole;
   x: number;
   y: number;
   z: number;
@@ -836,7 +872,6 @@ interface DropletState {
   vz: number;
   baseRadius: number;
   phase: number;
-  isCluster: boolean;
   clusterAnchor: number;
 }
 
@@ -929,7 +964,7 @@ export default function Background3D({ activeSection, darkMode }: Background3DPr
     disposables.geometries.push(auroraGeo);
     disposables.materials.push(auroraMat);
 
-    // 2. Orb Root Group (World-aligned so gravity always pulls liquid to -Y!)
+    // 2. Orb Root Group (World-aligned so gravity pulls liquid downward along -Y)
     const orbGroup = new THREE.Group();
     const coreRig = new THREE.Group();
     orbGroup.add(coreRig);
@@ -937,15 +972,15 @@ export default function Background3D({ activeSection, darkMode }: Background3DPr
     const initialBounds = getWorldBounds();
     const ORB_RADIUS = isMobile ? 0.68 : 0.94;
     const LIQ_RADIUS = ORB_RADIUS * 0.925;
-    // Partial liquid fill (~38% of lower volume — leaves upper ~62% crystal-clear air chamber!)
-    const FILL_HEIGHT = -0.18 * LIQ_RADIUS;
+    const BASE_FILL_HEIGHT = -0.17 * LIQ_RADIUS;
 
     const savedState = readPersistedOrb();
     const posState = {
       x: savedState ? savedState.normX * initialBounds.halfW : initialBounds.halfW * 0.42,
-      y: savedState ? savedState.normY * initialBounds.halfH : 0.14,
-      vx: savedState ? savedState.vx : 0.42,
-      vy: savedState ? savedState.vy : 0.26,
+      y: savedState ? savedState.normY * initialBounds.halfH : 0.16,
+      vx: savedState ? savedState.vx : 0.52,
+      vy: savedState ? savedState.vy : 0.34,
+      wanderPhase: savedState ? savedState.wanderPhase : 0.85,
       colorPhase: savedState ? savedState.colorPhase : 0,
     };
 
@@ -957,7 +992,6 @@ export default function Background3D({ activeSection, darkMode }: Background3DPr
     }
     scene.add(orbGroup);
 
-    // Shared reactive uniforms across Core, Liquid Bowl, Meniscus & Glass Shell
     const sharedOrbCenter = new THREE.Vector3(posState.x, posState.y, 0);
     const sharedLiquidNormal = new THREE.Vector3(0, 1, 0);
     const sharedTangentU = new THREE.Vector3(1, 0, 0);
@@ -965,23 +999,25 @@ export default function Background3D({ activeSection, darkMode }: Background3DPr
     const sharedSplashCenter = new THREE.Vector2(0, 0);
 
     const sloshState = {
-      sx: savedState?.sloshX ?? 0.06,
-      sz: savedState?.sloshZ ?? 0.03,
-      svx: 0,
-      svz: 0,
-      energy: 0.18,
+      sx: savedState?.sloshX ?? 0.12,
+      sz: savedState?.sloshZ ?? 0.08,
+      svx: savedState?.sloshVx ?? 0.25,
+      svz: savedState?.sloshVz ?? -0.18,
+      energy: 0.32,
+      hoverAgitation: 0,
+      fillHeight: BASE_FILL_HEIGHT,
       splashAge: 10,
       splashAmp: 0,
     };
 
-    // 3. Sculpted Core & Segmented Mechanical Ring Material (renderOrder = 1, opaque)
+    // 3. Sculpted Core & Segmented Mechanical Ring Material (renderOrder = 1)
     const coreUniforms = {
       uTime: { value: posState.colorPhase },
       uMood: { value: 0 },
       uIsDark: { value: darkModeRef.current ? 1.0 : 0.0 },
       uOrbCenter: { value: sharedOrbCenter },
       uLiquidNormal: { value: sharedLiquidNormal },
-      uFillHeight: { value: FILL_HEIGHT },
+      uFillHeight: { value: BASE_FILL_HEIGHT },
     };
     const coreMaterial = new THREE.ShaderMaterial({
       vertexShader: CORE_VERTEX_SHADER,
@@ -992,7 +1028,7 @@ export default function Background3D({ activeSection, darkMode }: Background3DPr
       depthTest: true,
     });
 
-    // 4. Partial-Fill Sloshing Liquid Materials (Back bowl = 3, Wavy Meniscus = 4, Front bowl = 5)
+    // 4. Lively Sloshing & Bubbling Liquid Materials
     const makeLiquidBowlMat = (isBackFace: boolean) =>
       new THREE.ShaderMaterial({
         vertexShader: LIQUID_BOWL_VERTEX_SHADER,
@@ -1004,8 +1040,9 @@ export default function Background3D({ activeSection, darkMode }: Background3DPr
           uIsBackFace: { value: isBackFace ? 1.0 : 0.0 },
           uOrbCenter: { value: sharedOrbCenter },
           uLiqRadius: { value: LIQ_RADIUS },
-          uFillHeight: { value: FILL_HEIGHT },
-          uSloshEnergy: { value: 0.15 },
+          uFillHeight: { value: BASE_FILL_HEIGHT },
+          uSloshEnergy: { value: 0.32 },
+          uHoverAgitation: { value: 0.0 },
           uLiquidNormal: { value: sharedLiquidNormal },
           uTangentU: { value: sharedTangentU },
           uTangentV: { value: sharedTangentV },
@@ -1028,8 +1065,9 @@ export default function Background3D({ activeSection, darkMode }: Background3DPr
       uMood: { value: 0 },
       uOrbCenter: { value: sharedOrbCenter },
       uLiqRadius: { value: LIQ_RADIUS },
-      uFillHeight: { value: FILL_HEIGHT },
-      uSloshEnergy: { value: 0.15 },
+      uFillHeight: { value: BASE_FILL_HEIGHT },
+      uSloshEnergy: { value: 0.32 },
+      uHoverAgitation: { value: 0.0 },
       uLiquidNormal: { value: sharedLiquidNormal },
       uTangentU: { value: sharedTangentU },
       uTangentV: { value: sharedTangentV },
@@ -1047,7 +1085,7 @@ export default function Background3D({ activeSection, darkMode }: Background3DPr
       depthTest: true,
     });
 
-    // 5. Flying Refractive Droplets & Metaballs Material (renderOrder = 6)
+    // 5. Rising Bottom Bubbles + Flying Splash Droplets Material (renderOrder = 6)
     const dropletUniforms = {
       uTime: { value: 0 },
       uIsDark: { value: darkModeRef.current ? 1.0 : 0.0 },
@@ -1061,7 +1099,7 @@ export default function Background3D({ activeSection, darkMode }: Background3DPr
       depthTest: true,
     });
 
-    // 6. Thick Optical Borosilicate Glass Shell Materials (Back = 2, Front = 7)
+    // 6. Thick Optical Glass Shell Materials
     const shellBackMat = new THREE.ShaderMaterial({
       vertexShader: GLASS_SHELL_VERTEX_SHADER,
       fragmentShader: GLASS_SHELL_FRAGMENT_SHADER,
@@ -1139,7 +1177,6 @@ export default function Background3D({ activeSection, darkMode }: Background3DPr
       };
     };
 
-    // Build initial / mobile meshes
     const fallbackShellGeo = new THREE.IcosahedronGeometry(ORB_RADIUS, isMobile ? 3 : 4);
     const fallbackCoreGeo = buildFallbackCoreGeometry(ORB_RADIUS * 0.38, isMobile ? 3 : 4);
     const fallbackRingGeo = buildFallbackSegmentedRing(
@@ -1161,7 +1198,7 @@ export default function Background3D({ activeSection, darkMode }: Background3DPr
       isMobile ? 40 : 64,
       isMobile ? 30 : 48,
     );
-    const meniscusDiskGeo = buildMeniscusDiskGeometry(isMobile ? 28 : 48, isMobile ? 48 : 84);
+    const meniscusDiskGeo = buildMeniscusDiskGeometry(isMobile ? 30 : 52, isMobile ? 48 : 88);
     const dropletBaseGeo = new THREE.SphereGeometry(1, isMobile ? 10 : 14, isMobile ? 8 : 12);
 
     disposables.geometries.push(
@@ -1200,54 +1237,108 @@ export default function Background3D({ activeSection, darkMode }: Background3DPr
     const liquidFrontMesh = new THREE.Mesh(liquidSphereGeo, liquidFrontMat);
     liquidFrontMesh.renderOrder = 5;
 
-    // Initialize Dynamic Flying Droplets & Metaball Clusters inside upper air space
-    const DROPLET_COUNT = isMobile ? 20 : 46;
-    const dropletInstanced = new THREE.InstancedMesh(dropletBaseGeo, dropletMat, DROPLET_COUNT);
+    // Initialize Fluid Particles:
+    // 1) Submerged rising bottom bubbles ("бульканье")
+    // 2) Erupting & glass-rolling splash droplets
+    // 3) Buoyant upper metaball clusters
+    const BUBBLE_COUNT = isMobile ? 11 : 28;
+    const CLUSTER_COUNT = isMobile ? 4 : 10;
+    const SPLASH_COUNT = isMobile ? 11 : 26;
+    const TOTAL_PARTICLES = BUBBLE_COUNT + CLUSTER_COUNT + SPLASH_COUNT;
+
+    const dropletInstanced = new THREE.InstancedMesh(dropletBaseGeo, dropletMat, TOTAL_PARTICLES);
     dropletInstanced.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     dropletInstanced.frustumCulled = false;
     dropletInstanced.renderOrder = 6;
 
-    const droplets: DropletState[] = [];
-    const spawnDropletFromSurface = (d: DropletState, boost = 1.0) => {
-      const angle = Math.random() * Math.PI * 2;
-      const radial = (0.48 + Math.random() * 0.34) * LIQ_RADIUS;
-      const dx = Math.cos(angle) * radial;
-      const dz = Math.sin(angle) * radial;
-      // Launch upward from the sloshing free surface into the upper empty chamber!
-      const surfY =
-        FILL_HEIGHT -
-        (dx * sharedLiquidNormal.x + dz * sharedLiquidNormal.z) / Math.max(0.35, sharedLiquidNormal.y);
-      d.x = dx;
-      d.y = surfY + 0.03 * ORB_RADIUS;
-      d.z = dz;
-      const upSpeed = (0.85 + Math.random() * 1.35) * ORB_RADIUS * boost;
-      d.vx = -Math.sin(angle) * 0.35 * ORB_RADIUS + (Math.random() - 0.5) * 0.55;
-      d.vy = upSpeed;
-      d.vz = Math.cos(angle) * 0.35 * ORB_RADIUS + (Math.random() - 0.5) * 0.55;
+    const particles: FluidParticleState[] = [];
+    const bubbleCol = new THREE.Color(1, 1, 1);
+    const dropCol = new THREE.Color(0, 1, 1);
+
+    const spawnBottomBubble = (p: FluidParticleState, randomDepth = false) => {
+      const ang = Math.random() * Math.PI * 2;
+      const yRel = randomDepth ? -0.84 + Math.random() * 0.58 : -0.86 + Math.random() * 0.16;
+      const maxRadialAtY = Math.sqrt(Math.max(0.04, 1 - yRel * yRel)) * LIQ_RADIUS * 0.86;
+      const minCoreR = Math.abs(yRel * LIQ_RADIUS) < ORB_RADIUS * 0.44 ? ORB_RADIUS * 0.44 : 0.04 * ORB_RADIUS;
+      const r = minCoreR + Math.random() * Math.max(0.03 * ORB_RADIUS, maxRadialAtY - minCoreR);
+
+      p.x = Math.cos(ang) * r;
+      p.y = yRel * LIQ_RADIUS;
+      p.z = Math.sin(ang) * r;
+      p.vx = (Math.random() - 0.5) * 0.25 * ORB_RADIUS;
+      p.vy = (0.48 + Math.random() * 0.52) * ORB_RADIUS;
+      p.vz = (Math.random() - 0.5) * 0.25 * ORB_RADIUS;
     };
 
-    for (let i = 0; i < DROPLET_COUNT; i++) {
-      const isCluster = i < (isMobile ? 7 : 16);
-      const clusterAnchor = Math.floor(i / 3) * 3;
-      const ang = (i / DROPLET_COUNT) * Math.PI * 2 * 2.4;
-      const rOrbit = (0.56 + (i % 5) * 0.055) * ORB_RADIUS;
-      const yInit = (0.04 + ((i * 37) % 100) / 100 * 0.66) * ORB_RADIUS;
-      const baseRadius = isCluster
-        ? ORB_RADIUS * (0.026 + (i % 3) * 0.011)
-        : ORB_RADIUS * (0.016 + ((i * 19) % 10) * 0.0028);
+    const spawnSplashFromSurface = (
+      p: FluidParticleState,
+      boost = 1.0,
+      originX?: number,
+      originZ?: number,
+    ) => {
+      const angle = Math.random() * Math.PI * 2;
+      const radial = (0.46 + Math.random() * 0.36) * LIQ_RADIUS;
+      const dx = originX !== undefined ? originX : Math.cos(angle) * radial;
+      const dz = originZ !== undefined ? originZ : Math.sin(angle) * radial;
+      const surfY =
+        sloshState.fillHeight -
+        (dx * sharedLiquidNormal.x + dz * sharedLiquidNormal.z) / Math.max(0.35, sharedLiquidNormal.y);
 
-      droplets.push({
-        x: Math.cos(ang) * rOrbit * 0.72,
-        y: yInit,
-        z: Math.sin(ang) * rOrbit * 0.72,
-        vx: (Math.random() - 0.5) * 0.45,
-        vy: (Math.random() - 0.2) * 0.65,
-        vz: (Math.random() - 0.5) * 0.45,
+      p.x = dx;
+      p.y = surfY + 0.025 * ORB_RADIUS;
+      p.z = dz;
+      const upSpeed = (1.05 + Math.random() * 1.45) * ORB_RADIUS * boost;
+      p.vx = -Math.sin(angle) * 0.48 * ORB_RADIUS + (Math.random() - 0.5) * 0.68;
+      p.vy = upSpeed;
+      p.vz = Math.cos(angle) * 0.48 * ORB_RADIUS + (Math.random() - 0.5) * 0.68;
+    };
+
+    for (let i = 0; i < TOTAL_PARTICLES; i++) {
+      let role: ParticleRole = 'splash';
+      if (i < BUBBLE_COUNT) role = 'bubble';
+      else if (i < BUBBLE_COUNT + CLUSTER_COUNT) role = 'cluster';
+
+      const clusterIdx = Math.max(0, i - BUBBLE_COUNT);
+      const clusterAnchor = BUBBLE_COUNT + Math.floor(clusterIdx / 3) * 3;
+      const baseRadius =
+        role === 'bubble'
+          ? ORB_RADIUS * (0.012 + ((i * 13) % 9) * 0.0026)
+          : role === 'cluster'
+            ? ORB_RADIUS * (0.024 + (i % 3) * 0.010)
+            : ORB_RADIUS * (0.016 + ((i * 19) % 10) * 0.0028);
+
+      const p: FluidParticleState = {
+        role,
+        x: 0,
+        y: 0,
+        z: 0,
+        vx: 0,
+        vy: 0,
+        vz: 0,
         baseRadius,
-        phase: i * 1.37,
-        isCluster,
+        phase: i * 1.41,
         clusterAnchor,
-      });
+      };
+
+      if (role === 'bubble') {
+        spawnBottomBubble(p, true);
+        dropletInstanced.setColorAt(i, bubbleCol);
+      } else if (role === 'cluster') {
+        const ang = (clusterIdx / Math.max(1, CLUSTER_COUNT)) * Math.PI * 2;
+        p.x = Math.cos(ang) * ORB_RADIUS * 0.5;
+        p.y = ORB_RADIUS * (0.18 + (clusterIdx % 3) * 0.14);
+        p.z = Math.sin(ang) * ORB_RADIUS * 0.5;
+        dropletInstanced.setColorAt(i, dropCol);
+      } else {
+        spawnSplashFromSurface(p, 0.95);
+        p.y += Math.random() * 0.42 * ORB_RADIUS;
+        dropletInstanced.setColorAt(i, dropCol);
+      }
+
+      particles.push(p);
+    }
+    if (dropletInstanced.instanceColor) {
+      dropletInstanced.instanceColor.needsUpdate = true;
     }
 
     const shellFrontMesh = new THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial>(fallbackShellGeo, shellFrontMat);
@@ -1327,11 +1418,14 @@ export default function Background3D({ activeSection, darkMode }: Background3DPr
     };
     window.addEventListener('social-buddy-mood', onMoodEvent);
 
-    // Pointer + Touch Tracking
+    // Passive Pointer & Touch State — NEVER blocks clicks/scroll on page elements,
+    // and ONLY triggers orb interactions when raycast hits shellFrontMesh directly!
     const pointerNdc = new THREE.Vector2(99, 99);
-    const targetWorld = new THREE.Vector2(posState.x, posState.y);
-    let pointerActive = false;
-    let lastPointerMoveAt = 0;
+    const prevPointerNdc = new THREE.Vector2(99, 99);
+    const pointerDeltaWorld = new THREE.Vector2(0, 0);
+    let pointerInsideWindow = false;
+    let pendingDirectClickBurst = false;
+
     const raycaster = new THREE.Raycaster();
     const localHit = new THREE.Vector3();
 
@@ -1342,56 +1436,65 @@ export default function Background3D({ activeSection, darkMode }: Background3DPr
         normY: halfH > 0 ? posState.y / halfH : 0,
         vx: posState.vx,
         vy: posState.vy,
+        wanderPhase: posState.wanderPhase,
         rotX: coreRig.rotation.x,
         rotY: coreRig.rotation.y,
         rotZ: coreRig.rotation.z,
         colorPhase: posState.colorPhase,
         sloshX: sloshState.sx,
         sloshZ: sloshState.sz,
+        sloshVx: sloshState.svx,
+        sloshVz: sloshState.svz,
       });
     };
     syncOrbNowRef.current = saveCurrentOrbState;
 
-    const updatePointerFromClient = (clientX: number, clientY: number) => {
+    const updatePointerCoords = (clientX: number, clientY: number) => {
       const nx = (clientX / window.innerWidth) * 2 - 1;
       const ny = -(clientY / window.innerHeight) * 2 + 1;
+      if (pointerInsideWindow && prevPointerNdc.x < 50) {
+        const { halfW, halfH } = getWorldBounds();
+        pointerDeltaWorld.x += (nx - prevPointerNdc.x) * halfW;
+        pointerDeltaWorld.y += (ny - prevPointerNdc.y) * halfH;
+      }
+      prevPointerNdc.set(nx, ny);
       pointerNdc.set(nx, ny);
       auroraUniforms.uPointer.value.set(nx, ny);
-
-      const { halfW, halfH } = getWorldBounds();
-      const margin = ORB_RADIUS * 1.12;
-      targetWorld.set(
-        THREE.MathUtils.clamp(nx * halfW, -halfW + margin, halfW - margin),
-        THREE.MathUtils.clamp(ny * halfH, -halfH + margin, halfH - margin),
-      );
-      pointerActive = true;
-      lastPointerMoveAt = performance.now();
+      pointerInsideWindow = true;
     };
 
     const onPointerMove = (e: PointerEvent) => {
-      updatePointerFromClient(e.clientX, e.clientY);
+      updatePointerCoords(e.clientX, e.clientY);
+    };
+
+    const onPointerDown = (e: PointerEvent) => {
+      updatePointerCoords(e.clientX, e.clientY);
+      pendingDirectClickBurst = true;
     };
 
     const onPointerLeave = () => {
-      pointerActive = false;
+      pointerInsideWindow = false;
       pointerNdc.set(99, 99);
+      prevPointerNdc.set(99, 99);
     };
 
     const onTouchStart = (e: TouchEvent) => {
       if (e.touches.length > 0) {
-        updatePointerFromClient(e.touches[0].clientX, e.touches[0].clientY);
+        updatePointerCoords(e.touches[0].clientX, e.touches[0].clientY);
+        pendingDirectClickBurst = true;
       }
     };
 
     const onTouchMove = (e: TouchEvent) => {
       if (e.touches.length > 0) {
-        updatePointerFromClient(e.touches[0].clientX, e.touches[0].clientY);
+        updatePointerCoords(e.touches[0].clientX, e.touches[0].clientY);
       }
     };
 
     const onTouchEnd = () => {
-      pointerActive = false;
+      pointerInsideWindow = false;
       pointerNdc.set(99, 99);
+      prevPointerNdc.set(99, 99);
     };
 
     const onResize = () => {
@@ -1416,17 +1519,18 @@ export default function Background3D({ activeSection, darkMode }: Background3DPr
     };
 
     window.addEventListener('pointermove', onPointerMove, { passive: true });
+    window.addEventListener('pointerdown', onPointerDown, { passive: true });
     document.addEventListener('mouseleave', onPointerLeave);
     window.addEventListener('blur', onPointerLeave);
     window.addEventListener('touchstart', onTouchStart, { passive: true });
     window.addEventListener('touchmove', onTouchMove, { passive: true });
     window.addEventListener('touchend', onTouchEnd, { passive: true });
+    window.addEventListener('touchcancel', onTouchEnd, { passive: true });
     window.addEventListener('resize', onResize);
     window.addEventListener('beforeunload', saveCurrentOrbState);
     window.addEventListener('pagehide', saveCurrentOrbState);
     reducedMotionQuery.addEventListener('change', onMotionChange);
 
-    // Scratch objects for zero-GC 60fps animation loop
     const dummyObj = new THREE.Object3D();
     const velVec = new THREE.Vector3();
     const upAxis = new THREE.Vector3(0, 1, 0);
@@ -1438,13 +1542,23 @@ export default function Background3D({ activeSection, darkMode }: Background3DPr
     let lastTime = performance.now();
     let elapsed = 0;
     let lastSyncAt = 0;
-    let fountainTimer = 0;
+    let splashSpawnTimer = 0;
+    let splashCursor = BUBBLE_COUNT + CLUSTER_COUNT;
+
+    const triggerSplashEruption = (count: number, boost: number, originX?: number, originZ?: number) => {
+      if (SPLASH_COUNT <= 0) return;
+      for (let n = 0; n < count; n++) {
+        const idx = BUBBLE_COUNT + CLUSTER_COUNT + ((splashCursor + n) % SPLASH_COUNT);
+        spawnSplashFromSurface(particles[idx], boost, originX, originZ);
+      }
+      splashCursor = (splashCursor + count) % Math.max(1, SPLASH_COUNT);
+    };
 
     const animate = (now: number) => {
       const dt = Math.min(0.033, Math.max(0.001, (now - lastTime) / 1000));
       lastTime = now;
 
-      const motionScale = prefersReduced ? 0.3 : 1.0;
+      const motionScale = prefersReduced ? 0.35 : 1.0;
       elapsed += dt * motionScale;
 
       posState.colorPhase += dt * (prefersReduced ? 0.35 : 0.92);
@@ -1467,35 +1581,99 @@ export default function Background3D({ activeSection, darkMode }: Background3DPr
       sectionPulseRef.current = Math.max(0, sectionPulseRef.current - dt * 2.2);
 
       // ======================================================================
-      // A. ORB FLIGHT & INERTIAL COASTING PHYSICS
+      // A. EXACT HIT-TEST ON THE ORB ONLY (NO GLOBAL CURSOR ATTRACTION!)
+      // ======================================================================
+      let hasExactOrbHit = false;
+      if (pointerInsideWindow && pointerNdc.x < 50) {
+        // Ensure world matrix is current before raycasting
+        orbGroup.updateMatrixWorld();
+        raycaster.setFromCamera(pointerNdc, camera);
+        const hits = raycaster.intersectObject(shellFrontMesh, false);
+        if (hits.length > 0) {
+          hasExactOrbHit = true;
+          localHit.copy(hits[0].point);
+          shellFrontMesh.worldToLocal(localHit);
+        }
+      }
+
+      const dPtrX = pointerDeltaWorld.x;
+      const dPtrY = pointerDeltaWorld.y;
+      pointerDeltaWorld.set(0, 0);
+
+      if (hasExactOrbHit) {
+        sloshState.hoverAgitation += (1.0 - sloshState.hoverAgitation) * (1 - Math.exp(-6.5 * dt));
+
+        // Stir liquid & gently nudge orb ONLY when pointer moves directly over the orb itself!
+        const ptrSpeed = Math.hypot(dPtrX, dPtrY) / Math.max(0.004, dt);
+        if (ptrSpeed > 0.02) {
+          const clampedVx = THREE.MathUtils.clamp(dPtrX / dt, -8, 8);
+          const clampedVy = THREE.MathUtils.clamp(dPtrY / dt, -8, 8);
+          sloshState.svx += clampedVx * 0.42;
+          sloshState.svz -= clampedVy * 0.38;
+          posState.vx += clampedVx * 0.045;
+          posState.vy += clampedVy * 0.045;
+        }
+
+        if (pendingDirectClickBurst) {
+          sloshState.hoverAgitation = 1.35;
+          sloshState.svx += (Math.random() - 0.5) * 3.2;
+          sloshState.svz += (Math.random() - 0.5) * 3.2;
+          sharedSplashCenter.set(
+            THREE.MathUtils.clamp(localHit.x / LIQ_RADIUS, -0.6, 0.6),
+            THREE.MathUtils.clamp(localHit.z / LIQ_RADIUS, -0.6, 0.6),
+          );
+          sloshState.splashAge = 0;
+          sloshState.splashAmp = 0.065;
+          triggerSplashEruption(isMobile ? 3 : 6, 1.45);
+        }
+      } else {
+        sloshState.hoverAgitation *= Math.exp(-2.1 * dt);
+      }
+      pendingDirectClickBurst = false;
+
+      // ======================================================================
+      // B. AUTONOMOUS SMOOTH FLIGHT & GENTLE EDGE BANKING / REFLECTION
       // ======================================================================
       const { halfW, halfH } = getWorldBounds();
       const boundX = Math.max(0.25, halfW - ORB_RADIUS * 1.12);
       const boundY = Math.max(0.25, halfH - ORB_RADIUS * 1.12);
-      const pointerTracking = pointerActive && now - lastPointerMoveAt < 1800;
 
       const prevVx = posState.vx;
       const prevVy = posState.vy;
 
-      if (pointerTracking) {
-        const followStiffness = prefersReduced ? 4.5 : 8.4;
-        const followDamping = 4.1;
-        const ax = (targetWorld.x - posState.x) * followStiffness - posState.vx * followDamping;
-        const ay = (targetWorld.y - posState.y) * followStiffness - posState.vy * followDamping;
-        posState.vx += ax * dt;
-        posState.vy += ay * dt;
-      } else {
-        const drag = Math.exp(-0.34 * dt);
-        posState.vx *= drag;
-        posState.vy *= drag;
+      // Smooth wandering trajectory (curved Lissajous-like drift with varying cadence)
+      posState.wanderPhase += dt * 0.42 * motionScale;
+      const wp = posState.wanderPhase;
+      const cruiseDirX = Math.cos(wp) + 0.52 * Math.sin(wp * 1.71 + 1.3);
+      const cruiseDirY = Math.sin(wp * 0.84 + 0.5) + 0.48 * Math.cos(wp * 1.43 + 2.1);
+      const dirLen = Math.hypot(cruiseDirX, cruiseDirY) || 1;
 
-        const speed = Math.hypot(posState.vx, posState.vy);
-        const minDrift = prefersReduced ? 0.15 : 0.44;
-        if (speed < minDrift) {
-          const angle = elapsed * 0.48 + Math.atan2(posState.vy || 0.2, posState.vx || 0.3);
-          posState.vx += Math.cos(angle) * 0.32 * dt;
-          posState.vy += Math.sin(angle * 0.82) * 0.26 * dt;
-        }
+      const baseCruiseSpeed = (isMobile ? 0.50 : 0.72) * (0.84 + 0.30 * Math.sin(wp * 0.93)) * motionScale;
+      let desiredVx = (cruiseDirX / dirLen) * baseCruiseSpeed;
+      let desiredVy = (cruiseDirY / dirLen) * baseCruiseSpeed;
+
+      // Smooth soft-boundary turn-back cushion so the orb banks gracefully near edges
+      const softZoneX = Math.max(0.2, boundX - ORB_RADIUS * 0.85);
+      const softZoneY = Math.max(0.2, boundY - ORB_RADIUS * 0.85);
+      if (Math.abs(posState.x) > softZoneX) {
+        const pushIn = (Math.abs(posState.x) - softZoneX) / Math.max(0.15, boundX - softZoneX);
+        desiredVx -= Math.sign(posState.x) * pushIn * 1.15 * motionScale;
+      }
+      if (Math.abs(posState.y) > softZoneY) {
+        const pushIn = (Math.abs(posState.y) - softZoneY) / Math.max(0.15, boundY - softZoneY);
+        desiredVy -= Math.sign(posState.y) * pushIn * 1.15 * motionScale;
+      }
+
+      const steerRate = 1.65;
+      posState.vx += (desiredVx - posState.vx) * steerRate * dt;
+      posState.vy += (desiredVy - posState.vy) * steerRate * dt;
+
+      // Clamp maximum velocity so nudges remain graceful
+      const maxSpeed = isMobile ? 1.55 : 2.15;
+      const curSpeed = Math.hypot(posState.vx, posState.vy);
+      if (curSpeed > maxSpeed) {
+        posState.vx = (posState.vx / curSpeed) * maxSpeed;
+        posState.vy = (posState.vy / curSpeed) * maxSpeed;
       }
 
       posState.x += posState.vx * dt;
@@ -1505,75 +1683,103 @@ export default function Background3D({ activeSection, darkMode }: Background3DPr
       if (posState.x > boundX) {
         posState.x = boundX;
         wallBounceImpulse = Math.abs(posState.vx);
-        posState.vx = -Math.abs(posState.vx) * 0.82;
+        posState.vx = -Math.abs(posState.vx) * 0.85;
+        posState.wanderPhase += 0.65;
       } else if (posState.x < -boundX) {
         posState.x = -boundX;
         wallBounceImpulse = Math.abs(posState.vx);
-        posState.vx = Math.abs(posState.vx) * 0.82;
+        posState.vx = Math.abs(posState.vx) * 0.85;
+        posState.wanderPhase += 0.65;
       }
       if (posState.y > boundY) {
         posState.y = boundY;
         wallBounceImpulse = Math.max(wallBounceImpulse, Math.abs(posState.vy));
-        posState.vy = -Math.abs(posState.vy) * 0.82;
+        posState.vy = -Math.abs(posState.vy) * 0.85;
+        posState.wanderPhase += 0.55;
       } else if (posState.y < -boundY) {
         posState.y = -boundY;
         wallBounceImpulse = Math.max(wallBounceImpulse, Math.abs(posState.vy));
-        posState.vy = Math.abs(posState.vy) * 0.82;
+        posState.vy = Math.abs(posState.vy) * 0.85;
+        posState.wanderPhase += 0.55;
       }
 
       orbGroup.position.set(posState.x, posState.y, 0);
       sharedOrbCenter.set(posState.x, posState.y, 0);
 
-      // Instantaneous orb acceleration (drives liquid sloshing, droplets & gimbal torque!)
-      const rawAx = THREE.MathUtils.clamp((posState.vx - prevVx) / dt, -26, 26);
-      const rawAy = THREE.MathUtils.clamp((posState.vy - prevVy) / dt, -26, 26);
+      const rawAx = THREE.MathUtils.clamp((posState.vx - prevVx) / dt, -24, 24);
+      const rawAy = THREE.MathUtils.clamp((posState.vy - prevVy) / dt, -24, 24);
 
       // ======================================================================
-      // B. INNER SCULPTED CORE & COUNTER-ROTATING GIMBAL MECHANISM
+      // C. INNER SCULPTED CORE & COUNTER-ROTATING GIMBAL MECHANISM
       // ======================================================================
-      coreRig.rotation.y += dt * (0.34 * motionScale + sectionPulseRef.current * 0.65) + posState.vx * dt * 0.26;
-      coreRig.rotation.x += dt * 0.15 * motionScale - posState.vy * dt * 0.24;
+      const hoverSpinBoost = sloshState.hoverAgitation * 0.65;
+      coreRig.rotation.y +=
+        dt * ((0.36 + hoverSpinBoost) * motionScale + sectionPulseRef.current * 0.65) +
+        posState.vx * dt * 0.28;
+      coreRig.rotation.x += dt * 0.16 * motionScale - posState.vy * dt * 0.26;
 
       const accelMag = Math.hypot(rawAx, rawAy);
-      innerRingMesh.rotation.z += dt * (0.56 * motionScale + accelMag * 0.045);
-      innerRingMesh.rotation.x += dt * 0.24 * motionScale + rawAy * dt * 0.012;
+      innerRingMesh.rotation.z += dt * ((0.58 + hoverSpinBoost * 0.8) * motionScale + accelMag * 0.055);
+      innerRingMesh.rotation.x += dt * 0.25 * motionScale + rawAy * dt * 0.015;
 
-      outerGimbalMesh.rotation.z -= dt * (0.44 * motionScale + accelMag * 0.038);
-      outerGimbalMesh.rotation.y += dt * 0.31 * motionScale - rawAx * dt * 0.012;
+      outerGimbalMesh.rotation.z -= dt * ((0.46 + hoverSpinBoost * 0.7) * motionScale + accelMag * 0.045);
+      outerGimbalMesh.rotation.y += dt * 0.32 * motionScale - rawAx * dt * 0.015;
 
       // ======================================================================
-      // C. REAL-TIME 2D PENDULUM LIQUID SLOSHING SOLVER
+      // D. EXPRESSIVE ROLLING, SLOSHING & LEVEL-BOBBING LIQUID SOLVER
       // ======================================================================
-      const sloshStiffness = 24.0;
-      const sloshDamping = 2.85;
-      // Horizontal orb acceleration tilts the liquid surface; vertical acceleration & swirl add depth slosh
-      const idleSwirlX = Math.sin(elapsed * 1.45) * 0.35 * motionScale;
-      const idleSwirlZ = Math.cos(elapsed * 1.18) * 0.32 * motionScale;
+      const sloshStiffness = 18.5;
+      const sloshDamping = 1.38;
 
-      const sloshAccX = -sloshStiffness * sloshState.sx - sloshDamping * sloshState.svx + rawAx * 0.36 + idleSwirlX;
+      // Active rolling wave surge + stronger coupling to flight turns + hover agitation
+      const rollingSurgeX =
+        (Math.sin(elapsed * 2.15) * 1.25 + Math.cos(elapsed * 3.45) * 0.62) * motionScale +
+        sloshState.hoverAgitation * Math.sin(elapsed * 8.4) * 3.2;
+      const rollingSurgeZ =
+        (Math.cos(elapsed * 1.88) * 1.15 + Math.sin(elapsed * 3.12) * 0.58) * motionScale +
+        sloshState.hoverAgitation * Math.cos(elapsed * 7.8) * 3.0;
+
+      const sloshAccX =
+        -sloshStiffness * sloshState.sx -
+        sloshDamping * sloshState.svx +
+        rawAx * 0.78 +
+        posState.vx * 0.32 +
+        rollingSurgeX;
       const sloshAccZ =
         -sloshStiffness * 0.92 * sloshState.sz -
         sloshDamping * sloshState.svz +
-        (rawAy * 0.16 - rawAx * 0.12) +
-        idleSwirlZ;
+        (rawAy * 0.45 - rawAx * 0.22) +
+        posState.vy * 0.26 +
+        rollingSurgeZ;
 
       sloshState.svx += sloshAccX * dt;
       sloshState.svz += sloshAccZ * dt;
       sloshState.sx += sloshState.svx * dt;
       sloshState.sz += sloshState.svz * dt;
 
-      // Clamp maximum tilt (~37 deg) so partial-fill water climbs high up the glass wall without inverting
       const tiltMag = Math.hypot(sloshState.sx, sloshState.sz);
-      if (tiltMag > 0.76) {
-        const s = 0.76 / tiltMag;
+      if (tiltMag > 0.82) {
+        const s = 0.82 / tiltMag;
         sloshState.sx *= s;
         sloshState.sz *= s;
-        sloshState.svx *= 0.85;
-        sloshState.svz *= 0.85;
+        sloshState.svx *= 0.86;
+        sloshState.svz *= 0.86;
       }
 
+      // Dynamic level oscillation (vertical sloshing & bubbling surge)
+      sloshState.fillHeight =
+        BASE_FILL_HEIGHT +
+        (Math.sin(elapsed * 2.65) * 0.036 * motionScale +
+          Math.cos(elapsed * 4.3) * 0.016 * motionScale +
+          sloshState.hoverAgitation * Math.sin(elapsed * 7.6) * 0.032) *
+          LIQ_RADIUS;
+
+      coreUniforms.uFillHeight.value = sloshState.fillHeight;
+      liquidBackMat.uniforms.uFillHeight.value = sloshState.fillHeight;
+      liquidFrontMat.uniforms.uFillHeight.value = sloshState.fillHeight;
+      meniscusUniforms.uFillHeight.value = sloshState.fillHeight;
+
       sharedLiquidNormal.set(sloshState.sx, 1.0, sloshState.sz).normalize();
-      // Build orthonormal tangent basis (uTangentU, uLiquidNormal, uTangentV) for the wavy meniscus plane
       if (Math.abs(sharedLiquidNormal.z) < 0.9) {
         sharedTangentU.crossVectors(sharedLiquidNormal, refForward).normalize();
       } else {
@@ -1583,16 +1789,24 @@ export default function Background3D({ activeSection, darkMode }: Background3DPr
       sharedTangentV.crossVectors(sharedLiquidNormal, sharedTangentU).normalize();
 
       const targetEnergy = THREE.MathUtils.clamp(
-        0.14 + Math.hypot(sloshState.svx, sloshState.svz) * 0.28 + tiltMag * 0.65 + wallBounceImpulse * 0.25,
-        0.12,
-        1.25,
+        0.28 +
+          Math.hypot(sloshState.svx, sloshState.svz) * 0.34 +
+          tiltMag * 0.72 +
+          wallBounceImpulse * 0.35 +
+          sloshState.hoverAgitation * 0.55,
+        0.24,
+        1.45,
       );
-      sloshState.energy += (targetEnergy - sloshState.energy) * (1 - Math.exp(-5.0 * dt));
+      sloshState.energy += (targetEnergy - sloshState.energy) * (1 - Math.exp(-5.5 * dt));
       sloshState.splashAge += dt;
 
       liquidBackMat.uniforms.uSloshEnergy.value = sloshState.energy;
       liquidFrontMat.uniforms.uSloshEnergy.value = sloshState.energy;
       meniscusUniforms.uSloshEnergy.value = sloshState.energy;
+
+      liquidBackMat.uniforms.uHoverAgitation.value = sloshState.hoverAgitation;
+      liquidFrontMat.uniforms.uHoverAgitation.value = sloshState.hoverAgitation;
+      meniscusUniforms.uHoverAgitation.value = sloshState.hoverAgitation;
 
       liquidBackMat.uniforms.uSplashAge.value = sloshState.splashAge;
       liquidFrontMat.uniforms.uSplashAge.value = sloshState.splashAge;
@@ -1603,137 +1817,195 @@ export default function Background3D({ activeSection, darkMode }: Background3DPr
       meniscusUniforms.uSplashAmp.value = sloshState.splashAmp;
 
       // ======================================================================
-      // D. FLYING DROPLETS, SPLASHES & METABALL CLUSTERS IN UPPER AIR CHAMBER
+      // E. SUBMERGED RISING BUBBLES ("БУЛЬКАНЬЕ") + FLYING & ROLLING DROPLETS
       // ======================================================================
-      fountainTimer += dt * (1.0 + sloshState.energy * 2.8);
-      if (fountainTimer > (isMobile ? 0.34 : 0.16)) {
-        fountainTimer = 0;
-        // Pick a non-cluster droplet near the surface to erupt upward on wave crests / acceleration!
-        const candidateIdx = Math.floor(Math.random() * DROPLET_COUNT);
-        const cand = droplets[candidateIdx];
-        if (!cand.isCluster && cand.y < FILL_HEIGHT + 0.15 * ORB_RADIUS) {
-          spawnDropletFromSurface(cand, 0.88 + sloshState.energy * 0.55);
-        }
+      splashSpawnTimer += dt * (1.35 + sloshState.energy * 2.6 + sloshState.hoverAgitation * 3.2);
+      if (splashSpawnTimer > (isMobile ? 0.24 : 0.11)) {
+        splashSpawnTimer = 0;
+        triggerSplashEruption(1, 0.92 + sloshState.energy * 0.48 + sloshState.hoverAgitation * 0.35);
       }
 
-      const maxInnerShellR = ORB_RADIUS * 0.865;
-      const minCoreClearR = ORB_RADIUS * 0.535;
-      const gravity = -3.35 * ORB_RADIUS * motionScale;
+      const maxInnerShellR = ORB_RADIUS * 0.87;
+      const maxBubbleBowlR = LIQ_RADIUS * 0.90;
+      const minCoreClearR = ORB_RADIUS * 0.53;
+      const gravity = -3.25 * ORB_RADIUS * motionScale;
 
-      for (let i = 0; i < DROPLET_COUNT; i++) {
-        const d = droplets[i];
+      for (let i = 0; i < TOTAL_PARTICLES; i++) {
+        const p = particles[i];
 
-        if (d.isCluster) {
-          // Buoyant metaball droplets orbiting gently in the upper air chamber & reacting to inertia!
-          const anchor = droplets[d.clusterAnchor];
-          const targetAngle = elapsed * 0.95 + d.clusterAnchor * 1.1;
+        if (p.role === 'bubble') {
+          // Rising bubble from the bottom of the liquid with helical wobble ("бульканье")
+          const riseBoost = 1.0 + sloshState.hoverAgitation * 1.15 + sloshState.energy * 0.35;
+          const wobbleFreq = 6.8 + (i % 4) * 1.3;
+          p.vx =
+            Math.cos(elapsed * wobbleFreq + p.phase) * 0.26 * ORB_RADIUS +
+            sharedLiquidNormal.x * 0.32 * ORB_RADIUS;
+          p.vz =
+            Math.sin(elapsed * (wobbleFreq * 0.92) + p.phase) * 0.26 * ORB_RADIUS +
+            sharedLiquidNormal.z * 0.32 * ORB_RADIUS;
+          p.vy = (0.58 + ((i * 7) % 5) * 0.12) * ORB_RADIUS * riseBoost * motionScale;
+
+          p.x += p.vx * dt;
+          p.y += p.vy * dt;
+          p.z += p.vz * dt;
+
+          // Keep bubble inside lower liquid sphere & outside central core
+          const dist = Math.hypot(p.x, p.y, p.z);
+          if (dist > maxBubbleBowlR && dist > 0.0001) {
+            const s = maxBubbleBowlR / dist;
+            p.x *= s;
+            p.y *= s;
+            p.z *= s;
+          }
+          if (dist < minCoreClearR * 0.86 && dist > 0.0001) {
+            const s = (minCoreClearR * 0.86) / dist;
+            p.x *= s;
+            p.z *= s;
+          }
+
+          // Pop when reaching the tilted, wavy meniscus surface -> spawn ripple & splash droplet!
+          const signedH =
+            p.x * sharedLiquidNormal.x +
+            p.y * sharedLiquidNormal.y +
+            p.z * sharedLiquidNormal.z -
+            sloshState.fillHeight;
+
+          if (signedH >= -0.012 * ORB_RADIUS) {
+            if (sloshState.splashAge > 0.16) {
+              const uCoord = (p.x * sharedTangentU.x + p.y * sharedTangentU.y + p.z * sharedTangentU.z) / LIQ_RADIUS;
+              const vCoord = (p.x * sharedTangentV.x + p.y * sharedTangentV.y + p.z * sharedTangentV.z) / LIQ_RADIUS;
+              sharedSplashCenter.set(uCoord, vCoord);
+              sloshState.splashAge = 0;
+              sloshState.splashAmp = THREE.MathUtils.clamp(
+                0.022 + sloshState.energy * 0.02 + sloshState.hoverAgitation * 0.025,
+                0.018,
+                0.058,
+              );
+            }
+            if (Math.random() < 0.42 + sloshState.hoverAgitation * 0.35) {
+              triggerSplashEruption(1, 0.95 + sloshState.hoverAgitation * 0.45, p.x, p.z);
+            }
+            spawnBottomBubble(p, false);
+          }
+
+          // Bubbles swell slightly as they rise and wobble spherically
+          const depthProgress = THREE.MathUtils.clamp((p.y + LIQ_RADIUS) / LIQ_RADIUS, 0.2, 1.35);
+          const wobble = 1.0 + 0.14 * Math.sin(elapsed * 11.0 + p.phase);
+          const rNow = p.baseRadius * depthProgress * (1.0 + sloshState.hoverAgitation * 0.22);
+          dummyObj.position.set(p.x, p.y, p.z);
+          dummyObj.quaternion.identity();
+          dummyObj.scale.set(rNow * wobble, rNow / wobble, rNow * wobble);
+          dummyObj.updateMatrix();
+          dropletInstanced.setMatrixAt(i, dummyObj.matrix);
+          continue;
+        }
+
+        if (p.role === 'cluster') {
+          const anchor = particles[p.clusterAnchor];
+          const targetAngle = elapsed * (1.05 + sloshState.hoverAgitation * 0.6) + p.clusterAnchor * 1.1;
           const homeX = Math.cos(targetAngle) * ORB_RADIUS * 0.52;
-          const homeY = ORB_RADIUS * (0.24 + 0.18 * Math.sin(elapsed * 1.2 + d.phase));
+          const homeY = ORB_RADIUS * (0.24 + 0.18 * Math.sin(elapsed * 1.35 + p.phase));
           const homeZ = Math.sin(targetAngle) * ORB_RADIUS * 0.48;
 
-          if (i === d.clusterAnchor) {
-            d.vx += ((homeX - d.x) * 4.2 - rawAx * 0.42 - d.vx * 1.9) * dt;
-            d.vy += ((homeY - d.y) * 4.2 - rawAy * 0.42 - d.vy * 1.9) * dt;
-            d.vz += ((homeZ - d.z) * 4.2 - d.vz * 1.9) * dt;
+          if (i === p.clusterAnchor) {
+            p.vx += ((homeX - p.x) * 4.4 - rawAx * 0.52 - p.vx * 1.8) * dt;
+            p.vy += ((homeY - p.y) * 4.4 - rawAy * 0.52 - p.vy * 1.8) * dt;
+            p.vz += ((homeZ - p.z) * 4.4 - p.vz * 1.8) * dt;
           } else {
-            // Satellite metaball droplet cohering closely around its cluster anchor
-            const offAngle = elapsed * 2.6 + d.phase;
+            const offAngle = elapsed * 2.8 + p.phase;
             const sep = ORB_RADIUS * 0.052;
             const tx = anchor.x + Math.cos(offAngle) * sep;
             const ty = anchor.y + Math.sin(offAngle * 1.3) * sep;
             const tz = anchor.z + Math.sin(offAngle) * sep;
-            d.vx += ((tx - d.x) * 14.0 - rawAx * 0.25 - d.vx * 3.2) * dt;
-            d.vy += ((ty - d.y) * 14.0 - rawAy * 0.25 - d.vy * 3.2) * dt;
-            d.vz += ((tz - d.z) * 14.0 - d.vz * 3.2) * dt;
+            p.vx += ((tx - p.x) * 14.0 - rawAx * 0.28 - p.vx * 3.1) * dt;
+            p.vy += ((ty - p.y) * 14.0 - rawAy * 0.28 - p.vy * 3.1) * dt;
+            p.vz += ((tz - p.z) * 14.0 - p.vz * 3.1) * dt;
           }
         } else {
-          // Ballistic splash droplets flying through the upper air space
-          d.vx += (-rawAx * 0.48 - d.vx * 0.55) * dt;
-          d.vy += (gravity - rawAy * 0.48 - d.vy * 0.45) * dt;
-          d.vz += (Math.sin(elapsed * 2.1 + d.phase) * 0.25 - d.vz * 0.55) * dt;
+          // Splash droplets flying & rolling inside the upper glass dome
+          p.vx += (-rawAx * 0.55 - p.vx * 0.42) * dt;
+          p.vy += (gravity - rawAy * 0.55 - p.vy * 0.36) * dt;
+          p.vz += (Math.sin(elapsed * 2.3 + p.phase) * 0.32 - p.vz * 0.42) * dt;
         }
 
-        d.x += d.vx * dt;
-        d.y += d.vy * dt;
-        d.z += d.vz * dt;
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
+        p.z += p.vz * dt;
 
-        // 1. Bounce elastically off the curved inner glass wall
-        const distCenter = Math.hypot(d.x, d.y, d.z);
+        // Smooth rolling + gentle reflection along the curved inner glass dome
+        const distCenter = Math.hypot(p.x, p.y, p.z);
         if (distCenter > maxInnerShellR && distCenter > 0.0001) {
-          const nx = d.x / distCenter;
-          const ny = d.y / distCenter;
-          const nz = d.z / distCenter;
-          d.x = nx * maxInnerShellR;
-          d.y = ny * maxInnerShellR;
-          d.z = nz * maxInnerShellR;
-          const vDotN = d.vx * nx + d.vy * ny + d.vz * nz;
+          const nx = p.x / distCenter;
+          const ny = p.y / distCenter;
+          const nz = p.z / distCenter;
+          p.x = nx * maxInnerShellR;
+          p.y = ny * maxInnerShellR;
+          p.z = nz * maxInnerShellR;
+          const vDotN = p.vx * nx + p.vy * ny + p.vz * nz;
           if (vDotN > 0) {
-            d.vx -= 1.72 * vDotN * nx;
-            d.vy -= 1.72 * vDotN * ny;
-            d.vz -= 1.72 * vDotN * nz;
+            // Lower normal restitution (1.38) lets drops roll & glide down the glass wall naturally!
+            p.vx -= 1.38 * vDotN * nx;
+            p.vy -= 1.38 * vDotN * ny;
+            p.vz -= 1.38 * vDotN * nz;
           }
         }
 
-        // 2. Deflect smoothly around the central sculpted core & mechanical ring
+        // Deflect around central sculpted core & rings
         if (distCenter < minCoreClearR && distCenter > 0.0001) {
-          const nx = d.x / distCenter;
-          const ny = d.y / distCenter;
-          const nz = d.z / distCenter;
-          d.x = nx * minCoreClearR;
-          d.y = ny * minCoreClearR;
-          d.z = nz * minCoreClearR;
-          const vDotN = d.vx * nx + d.vy * ny + d.vz * nz;
+          const nx = p.x / distCenter;
+          const ny = p.y / distCenter;
+          const nz = p.z / distCenter;
+          p.x = nx * minCoreClearR;
+          p.y = ny * minCoreClearR;
+          p.z = nz * minCoreClearR;
+          const vDotN = p.vx * nx + p.vy * ny + p.vz * nz;
           if (vDotN < 0) {
-            d.vx -= 1.65 * vDotN * nx;
-            d.vy -= 1.65 * vDotN * ny;
-            d.vz -= 1.65 * vDotN * nz;
+            p.vx -= 1.62 * vDotN * nx;
+            p.vy -= 1.62 * vDotN * ny;
+            p.vz -= 1.62 * vDotN * nz;
           }
         }
 
-        // 3. Interaction with the sloshing liquid free surface!
         const signedH =
-          d.x * sharedLiquidNormal.x +
-          d.y * sharedLiquidNormal.y +
-          d.z * sharedLiquidNormal.z -
-          FILL_HEIGHT;
+          p.x * sharedLiquidNormal.x +
+          p.y * sharedLiquidNormal.y +
+          p.z * sharedLiquidNormal.z -
+          sloshState.fillHeight;
 
         if (signedH < -0.02 * ORB_RADIUS) {
-          if (d.isCluster) {
-            // Buoyant metaball clusters float back above the meniscus
-            d.x += sharedLiquidNormal.x * (-signedH + 0.05 * ORB_RADIUS);
-            d.y += sharedLiquidNormal.y * (-signedH + 0.05 * ORB_RADIUS);
-            d.z += sharedLiquidNormal.z * (-signedH + 0.05 * ORB_RADIUS);
-            d.vy = Math.abs(d.vy) * 0.6 + 0.25;
+          if (p.role === 'cluster') {
+            p.x += sharedLiquidNormal.x * (-signedH + 0.05 * ORB_RADIUS);
+            p.y += sharedLiquidNormal.y * (-signedH + 0.05 * ORB_RADIUS);
+            p.z += sharedLiquidNormal.z * (-signedH + 0.05 * ORB_RADIUS);
+            p.vy = Math.abs(p.vy) * 0.65 + 0.28;
           } else {
-            // Trigger concentric splash ripple on the water surface when droplet plunges back in!
-            if (sloshState.splashAge > 0.22 && Math.hypot(d.vx, d.vy, d.vz) > 0.45) {
-              const uCoord = (d.x * sharedTangentU.x + d.y * sharedTangentU.y + d.z * sharedTangentU.z) / LIQ_RADIUS;
-              const vCoord = (d.x * sharedTangentV.x + d.y * sharedTangentV.y + d.z * sharedTangentV.z) / LIQ_RADIUS;
+            if (sloshState.splashAge > 0.18 && Math.hypot(p.vx, p.vy, p.vz) > 0.42) {
+              const uCoord = (p.x * sharedTangentU.x + p.y * sharedTangentU.y + p.z * sharedTangentU.z) / LIQ_RADIUS;
+              const vCoord = (p.x * sharedTangentV.x + p.y * sharedTangentV.y + p.z * sharedTangentV.z) / LIQ_RADIUS;
               sharedSplashCenter.set(uCoord, vCoord);
               sloshState.splashAge = 0;
-              sloshState.splashAmp = THREE.MathUtils.clamp(0.018 + sloshState.energy * 0.024, 0.015, 0.045);
+              sloshState.splashAmp = THREE.MathUtils.clamp(0.022 + sloshState.energy * 0.025, 0.018, 0.052);
             }
-            spawnDropletFromSurface(d, 0.78 + sloshState.energy * 0.62);
+            spawnSplashFromSurface(p, 0.85 + sloshState.energy * 0.58 + sloshState.hoverAgitation * 0.35);
           }
         }
 
-        // Velocity-aligned teardrop stretch + organic liquid wobble
-        const speed = Math.hypot(d.vx, d.vy, d.vz);
-        const wobble = 1.0 + 0.11 * Math.sin(elapsed * 6.5 + d.phase);
-        const stretch = THREE.MathUtils.clamp(1.0 + speed * 0.24, 1.0, 1.85) * wobble;
+        const speed = Math.hypot(p.vx, p.vy, p.vz);
+        const wobble = 1.0 + 0.12 * Math.sin(elapsed * 6.8 + p.phase);
+        const stretch = THREE.MathUtils.clamp(1.0 + speed * 0.25, 1.0, 1.9) * wobble;
         const invSquash = 1.0 / Math.sqrt(stretch);
 
-        dummyObj.position.set(d.x, d.y, d.z);
+        dummyObj.position.set(p.x, p.y, p.z);
         if (speed > 0.05) {
-          velVec.set(d.vx / speed, d.vy / speed, d.vz / speed);
+          velVec.set(p.vx / speed, p.vy / speed, p.vz / speed);
           dummyObj.quaternion.setFromUnitVectors(upAxis, velVec);
         } else {
           dummyObj.quaternion.identity();
         }
         dummyObj.scale.set(
-          d.baseRadius * invSquash,
-          d.baseRadius * stretch,
-          d.baseRadius * invSquash,
+          p.baseRadius * invSquash,
+          p.baseRadius * stretch,
+          p.baseRadius * invSquash,
         );
         dummyObj.updateMatrix();
         dropletInstanced.setMatrixAt(i, dummyObj.matrix);
@@ -1741,28 +2013,15 @@ export default function Background3D({ activeSection, darkMode }: Background3DPr
       dropletInstanced.instanceMatrix.needsUpdate = true;
 
       // ======================================================================
-      // E. HOVER RAYCAST ELASTIC DENTING ON OUTER OPTICAL GLASS SHELL
+      // F. ELASTIC SPRING DENTING ON EXACT HOVER OVER OUTER GLASS SHELL
       // ======================================================================
-      let hasHit = false;
-      const pointerStillMoving = pointerActive && now - lastPointerMoveAt < 320;
-
-      if (deform && pointerStillMoving) {
-        raycaster.setFromCamera(pointerNdc, camera);
-        const hits = raycaster.intersectObject(shellFrontMesh, false);
-        if (hits.length > 0) {
-          hasHit = true;
-          localHit.copy(hits[0].point);
-          shellFrontMesh.worldToLocal(localHit);
-        }
-      }
-
       if (deform) {
         const { geometry, restPos, restNorm, disp, vel } = deform;
         const posAttr = geometry.attributes.position as THREE.BufferAttribute;
-        const dentRadius = ORB_RADIUS * 0.62;
-        const dentDepth = ORB_RADIUS * 0.24;
+        const dentRadius = ORB_RADIUS * 0.64;
+        const dentDepth = ORB_RADIUS * 0.27;
         const springK = 125.0;
-        const springDamp = 10.8;
+        const springDamp = 10.6;
         let anyActive = false;
 
         for (let i = 0; i < posAttr.count; i++) {
@@ -1772,7 +2031,7 @@ export default function Background3D({ activeSection, darkMode }: Background3DPr
           const rz = restPos[i3 + 2];
 
           let targetDisp = 0;
-          if (hasHit) {
+          if (hasExactOrbHit) {
             const dx = rx - localHit.x;
             const dy = ry - localHit.y;
             const dz = rz - localHit.z;
@@ -1843,11 +2102,13 @@ export default function Background3D({ activeSection, darkMode }: Background3DPr
       document.removeEventListener('visibilitychange', onVisibilityChange);
       window.removeEventListener('social-buddy-mood', onMoodEvent);
       window.removeEventListener('pointermove', onPointerMove);
+      window.removeEventListener('pointerdown', onPointerDown);
       document.removeEventListener('mouseleave', onPointerLeave);
       window.removeEventListener('blur', onPointerLeave);
       window.removeEventListener('touchstart', onTouchStart);
       window.removeEventListener('touchmove', onTouchMove);
       window.removeEventListener('touchend', onTouchEnd);
+      window.removeEventListener('touchcancel', onTouchEnd);
       window.removeEventListener('resize', onResize);
       window.removeEventListener('beforeunload', saveCurrentOrbState);
       window.removeEventListener('pagehide', saveCurrentOrbState);
