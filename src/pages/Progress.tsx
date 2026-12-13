@@ -420,16 +420,18 @@ export default function Progress({ state, setState }: ProgressProps) {
           <div className="w-full" style={{ height: 350 }}>
             <ResponsiveContainer width="100%" height="100%">
               <ComposedChart data={chartData} margin={{ top: 15, right: 15, left: -10, bottom: 5 }}>
-                <CartesianGrid strokeDasharray="4 4" stroke="rgba(24, 28, 26, 0.08)" vertical={false} />
+                <defs><linearGradient id="screenTimeGradient" x1="0" x2="0" y1="0" y2="1"><stop offset="0%" stopColor="var(--chart-teal)"/><stop offset="100%" stopColor="var(--chart-blue)"/></linearGradient></defs>
+                <CartesianGrid strokeDasharray="4 4" stroke="var(--border-hairline)" vertical={false} />
                 <XAxis
                   dataKey="label"
-                  tick={{ fontSize: 11, fill: '#727a74', fontWeight: 400 }}
-                  axisLine={{ stroke: 'rgba(24, 28, 26, 0.1)' }}
+                  tick={{ fontSize: 11, fill: 'var(--ink-secondary)', fontWeight: 400 }}
+                  axisLine={{ stroke: 'var(--border-strong)' }}
                   tickLine={false}
                 />
                 <YAxis
                   yAxisId="screen"
                   orientation="left"
+                  width={42}
                   domain={[0, 'dataMax + 1']}
                   tick={{ fontSize: 11, fill: 'var(--ink-secondary)', fontWeight: 500 }}
                   axisLine={false}
@@ -439,6 +441,7 @@ export default function Progress({ state, setState }: ProgressProps) {
                 <YAxis
                   yAxisId="wellbeing"
                   orientation="right"
+                  width={30}
                   domain={[0, 5]}
                   ticks={[1, 2, 3, 4, 5]}
                   tick={{ fontSize: 11, fill: 'var(--warn)', fontWeight: 500 }}
@@ -470,7 +473,7 @@ export default function Progress({ state, setState }: ProgressProps) {
                   yAxisId="screen"
                   dataKey="screenTime"
                   name="Bildschirmzeit"
-                  fill="var(--accent)"
+                  fill="url(#screenTimeGradient)"
                   radius={[6, 6, 2, 2]}
                   maxBarSize={40}
                   isAnimationActive={true}
@@ -489,12 +492,12 @@ export default function Progress({ state, setState }: ProgressProps) {
                   animationEasing="ease-out"
                   dot={{
                     fill: 'var(--surface)',
-                    stroke: '#b8621b',
+                    stroke: 'var(--warn)',
                     strokeWidth: 2,
                     r: 4,
                   }}
                   activeDot={{
-                    fill: '#b8621b',
+                    fill: 'var(--warn)',
                     stroke: 'var(--surface)',
                     strokeWidth: 2,
                     r: 6,

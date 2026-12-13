@@ -562,7 +562,7 @@ main :is(h1,h2,h3,p) { overflow-wrap: anywhere; }
   header.fixed { padding-inline: .55rem; }
   header.fixed > div:first-child { gap: .35rem; white-space: nowrap; overflow: hidden; }
   .card:not(.p-0) { padding: 1rem; border-radius: 15px; }
-  .btn-primary,.btn-secondary { min-height: 43px; max-width: 100%; }
+  .btn-primary,.btn-secondary { min-height: 44px; max-width: 100%; }
   .input-field { font-size: 1rem; }
   .overview-metrics { gap: .6rem; }
   .overview-metrics .card { padding: .8rem; }
@@ -575,16 +575,91 @@ main :is(h1,h2,h3,p) { overflow-wrap: anywhere; }
 }
 
 @media (max-width: 579px) {
-  nav.fixed.bottom-0 > div {
-    display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: .125rem;
-    padding-block: .25rem;
-  }
-  nav.fixed.bottom-0 button { min-height: 44px; justify-content: center; gap: .125rem; }
-  nav.fixed.bottom-0 button span { font-size: .67rem; }
-  main { padding-bottom: calc(7.5rem + env(safe-area-inset-bottom)); }
   .overview-metrics .card, .stagger-3 .border { overflow-wrap: anywhere; }
   .stagger-3 .inline-flex { flex-wrap: wrap; }
   .stagger-3 .flex.items-center.gap-3 { flex-wrap: wrap; }
+}
+
+/* Shared daylight and night palettes */
+:root {
+  --bg: #edf4ff; --surface:#fbfdff; --raised:#e8effc;
+  --ink:#101d43; --ink-secondary:#34496b; --ink-muted:#516580;
+  --accent:#214dcc; --accent-hover:#1738a9; --accent-soft:#deeaff;
+  --warn:#ac490a; --warn-soft:#fff0d6; --border-strong:#254c9038;
+  --border-hairline:#284d901f; --glass:rgb(250 253 255 / .83);
+  --chart-blue:#315dea; --chart-teal:#039b9c;
+}
+html.dark {
+  --bg:#08132b; --surface:#101f3c; --raised:#1c3052;
+  --ink:#f4f8ff; --ink-secondary:#d1e1fa; --ink-muted:#a8beda;
+  --accent:#87bcff; --accent-hover:#add6ff; --accent-soft:#1c3869;
+  --warn:#ffba62; --warn-soft:#432e1d; --glass:rgb(13 29 57 / .86);
+  --border-hairline:#acc9ff29; --border-strong:#acc9ff4d;
+  --chart-blue:#76a0ff; --chart-teal:#38ddc1;
+}
+.btn-primary,.dark .btn-primary {background-image:linear-gradient(112deg,#244fd6,#4931c7 54%,#016d94);box-shadow:0 7px 17px -7px #3533ca99,inset 0 1px #ffffff42}
+.flow-meter {background-image:linear-gradient(100deg, transparent 12%, #ffffff59 42%, transparent 62%),linear-gradient(95deg,#5744e6,#126dda 48%,#079f98)}
+.tag,.icon-badge {color:var(--accent);background-color:var(--accent-soft)}
+.card {background-image:radial-gradient(ellipse at 98% 0%,color-mix(in srgb,var(--chart-blue) 8%,transparent),transparent 60%),linear-gradient(145deg,transparent 58%,color-mix(in srgb,var(--chart-teal) 4%,transparent))}
+aside nav button[aria-current],nav.fixed button[aria-current],.mobile-sheet button[aria-current] {
+  background-image:linear-gradient(110deg,#3458d9,#493cc6);
+  color:#fff !important;box-shadow:0 6px 16px -8px #2c40d6aa;
+}
+aside nav button[aria-current] svg {color:inherit}
+aside nav button {height:auto;min-height:42px;padding-block:.5rem}
+aside nav button .truncate {white-space:normal;overflow-wrap:anywhere}
+main .grid > *, main .flex > :not(.shrink-0,.flex-shrink-0,svg), .input-field {min-width:0}
+main button,.modal-surface {overflow-wrap:anywhere}
+main .recharts-responsive-container {min-width:0}
+.modal-surface {max-width:min(100%,32rem)}
+[role=dialog] .modal-surface {max-height:calc(100dvh - 2rem - env(safe-area-inset-top) - env(safe-area-inset-bottom))}
+[role=dialog] {padding-block:calc(1rem + env(safe-area-inset-top)) calc(1rem + env(safe-area-inset-bottom))}
+@media(min-width:1500px) {
+  main>.max-w-6xl {max-width:min(90%,88rem)}
+  .page-title {font-size:3rem}
+}
+@media(max-width:1023px) {
+  :root {--tabs-height:74px}
+  header.fixed {height:calc(58px + env(safe-area-inset-top));padding-top:env(safe-area-inset-top)}
+  main {padding-top:calc(58px + env(safe-area-inset-top));padding-bottom:calc(var(--tabs-height) + env(safe-area-inset-bottom) + 1rem)}
+  .mobile-sheet {padding-top:calc(58px + env(safe-area-inset-top));padding-bottom:calc(var(--tabs-height) + env(safe-area-inset-bottom));overscroll-behavior:contain}
+  nav.mobile-tabs {padding-bottom:env(safe-area-inset-bottom)}
+  nav.mobile-tabs>div {display:flex;flex-wrap:wrap;padding:4px 0;gap:0;align-items:stretch}
+  nav.mobile-tabs button {padding:5px 2px;line-height:1.15;justify-content:center}
+  nav.mobile-tabs button span {font-size:10px;overflow-wrap:anywhere}
+  button, [role=button], select, .input-field {min-width:44px;min-height:44px}
+  main .flex>button:not(.shrink-0), .modal-surface button {min-width:44px}
+  .toolbar-glass {height:44px}
+  header .toolbar-glass:not(button) {padding-inline:0}
+  header .toolbar-glass:not(button) input {margin-inline-end:8px}
+  header>div:first-child {min-width:0}
+  .mobile-sheet button {height:auto;padding-block:6px}
+  .mobile-sheet button .truncate {white-space:normal}
+  [role=dialog] .modal-surface {padding:1rem}
+  [role=dialog] :is(input:not([type=checkbox]),select) {min-height:44px;font-size:16px;min-width:0}
+  [role=dialog] button.absolute {right:0;display:grid;place-items:center}
+  [role=dialog] .flex > div {min-width:0}
+  [role=dialog] button.w-8 {flex:none}
+  .mobile-tabs button {scroll-margin-bottom:env(safe-area-inset-bottom)}
+  :is(main, .modal-surface) :is(input,textarea,select,button) {
+    scroll-margin-block:calc(68px + env(safe-area-inset-top)) calc(var(--tabs-height) + env(safe-area-inset-bottom))
+  }
+  .input-field {font-size:16px}
+  main input,main select,main textarea {max-width:100%}
+  main .btn-primary,main .btn-secondary {flex-shrink:1}
+  .recharts-wrapper {max-width:100%}
+}
+@media(max-width:759px) {
+  :root {--tabs-height:120px}
+  nav.mobile-tabs button {flex:1 0 20%;min-height:51px;gap:3px}
+  nav.mobile-tabs button:nth-child(n+6) {flex-basis:25%}
+  nav.mobile-tabs button span {white-space:normal;line-height:1.12}
+  main .card .flex.justify-between:not(.flex-col) {flex-wrap:wrap;row-gap:8px}
+}
+@media(max-width:390px) {
+  header.fixed {padding-inline:6px}
+  header.fixed>div:last-child {gap:3px}
+  header.fixed>div:first-child {gap:5px;font-size:12px}
+  header.fixed>div:first-child span {font-size:12px}
+  header button.toolbar-glass {padding-inline:6px;gap:3px}
 }

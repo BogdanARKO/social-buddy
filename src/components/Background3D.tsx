@@ -267,14 +267,14 @@ const AURORA_FRAGMENT_SHADER = `
     float r2 = auroraRibbon(parallaxUv, 2.1, -0.11, 0.28, 0.56);
     float r3 = auroraRibbon(parallaxUv, 4.3, 0.09, 0.24, 0.76);
 
-    vec3 darkBg = vec3(0.047, 0.059, 0.082);
-    vec3 lightBg = vec3(0.953, 0.961, 0.973);
+    vec3 darkBg = vec3(0.027, 0.059, 0.142);
+    vec3 lightBg = vec3(0.931, 0.958, 1.0);
 
-    vec3 cCobalt = vec3(0.16, 0.39, 0.88);
+    vec3 cCobalt = vec3(0.24, 0.35, 1.0);
     vec3 cTeal = vec3(0.08, 0.66, 0.62);
     vec3 cMint = vec3(0.22, 0.74, 0.58);
 
-    vec3 auroraDark = r1 * cCobalt * 0.40 + r2 * cTeal * 0.34 + r3 * cMint * 0.22;
+    vec3 auroraDark = r1 * cCobalt * 0.51 + r2 * cTeal * 0.43 + r3 * cMint * 0.31;
     vec3 auroraLight = r1 * vec3(0.42, 0.62, 0.95) * 0.18 + r2 * vec3(0.35, 0.78, 0.76) * 0.16 + r3 * vec3(0.55, 0.80, 0.92) * 0.12;
 
     float vignette = 1.0 - smoothstep(0.35, 1.15, length(aspectUv));
@@ -284,7 +284,7 @@ const AURORA_FRAGMENT_SHADER = `
     vec3 veil = mix(vec3(0.34,0.28,0.94), vec3(0.04,0.82,0.74),
       clamp(0.48 + 0.31 * tide + 0.21 * uVibe, 0.0, 1.0));
     float glow = halo * 0.13 + r3 * 0.08 + r2 * 0.045;
-    colLight = mix(colLight, veil, glow * 0.55);
+    colLight = mix(colLight, veil, glow * 0.85);
     colDark += veil * glow;
     vec3 finalColor = mix(colLight, colDark, uIsDark);
     gl_FragColor = vec4(finalColor, 1.0);
@@ -540,8 +540,8 @@ const LIQUID_BOWL_FRAGMENT_SHADER = `
     float depthNorm = clamp(-surfaceDist / (uLiqRadius * 0.82), 0.0, 1.0);
 
     vec3 surfaceAqua  = vec3(0.07, 0.86, 0.82);
-    vec3 midEmerald   = vec3(0.04, 0.66, 0.66);
-    vec3 deepSapphire = vec3(0.05, 0.25, 0.68);
+    vec3 midEmerald   = vec3(0.01, 0.76, 0.69);
+    vec3 deepSapphire = vec3(0.075, 0.19, 0.86);
     vec3 goldenGlint  = vec3(0.98, 0.78, 0.24);
 
     vec3 liqCol = mix(surfaceAqua, midEmerald, smoothstep(0.0, 0.45, depthNorm));
@@ -901,7 +901,7 @@ const GLASS_SHELL_FRAGMENT_SHADER = `
     // Schlick reflectance with air / borosilicate IOR ~1.47.
     float fresnel = 0.036 + 0.964 * pow(1.0 - NdotV, 5.0);
     vec3 spectrum = 0.5 + 0.5 * cos(vec3(0.0, 2.09, 4.19) + 10.0 * NdotV + phase + 3.0 * R.y);
-    glassCol += spectrum * (0.18 * rimMid + 0.24 * fresnel);
+    glassCol += spectrum * (0.24 * rimMid + 0.31 * fresnel);
     glassCol += vec3(0.89, 0.98, 1.0) * (strip * 0.86 + arc * 0.74);
     glassCol += dentGlow;
     // Keep the reflection luminous even at low opacity on a white page.
@@ -984,7 +984,12 @@ export default function Background3D({ activeSection, darkMode }: Background3DPr
       return;
     }
 
-    const dpr = Math.min(window.devicePixelRatio || 1, isMobile ? 1.35 : 1.75);
+    // Bound fill cost on high-DPI screens without changing simulation cadence.
+    const pixelRatio = (mobile: boolean) => Math.min(
+      window.devicePixelRatio || 1, mobile ? 1.35 : 1.75,
+      Math.sqrt((mobile ? 900000 : 3100000) / Math.max(1, window.innerWidth * window.innerHeight)),
+    );
+    const dpr = pixelRatio(isMobile);
     renderer.setPixelRatio(dpr);
     renderer.setSize(window.innerWidth, window.innerHeight);
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -1630,7 +1635,7 @@ export default function Background3D({ activeSection, darkMode }: Background3DPr
       const mobileNow =
         window.innerWidth < 768 ||
         (typeof window.matchMedia === 'function' && window.matchMedia('(pointer: coarse)').matches);
-      const nextDpr = Math.min(window.devicePixelRatio || 1, mobileNow ? 1.35 : 1.75);
+      const nextDpr = pixelRatio(mobileNow) * quality;
       renderer.setPixelRatio(nextDpr);
       renderer.setSize(window.innerWidth, window.innerHeight);
       camera.aspect = window.innerWidth / window.innerHeight;
@@ -1674,6 +1679,10 @@ export default function Background3D({ activeSection, darkMode }: Background3DPr
     let lastTime = performance.now();
     let elapsed = 0;
     let lastSyncAt = 0;
+    let shellMoving = false;
+    let frameCount = 0;
+    let frameBudget = 0;
+    let quality = 1;
     let bank = 0;
     let splashSpawnTimer = 0;
     let splashCursor = BUBBLE_COUNT;
@@ -1694,7 +1703,23 @@ export default function Background3D({ activeSection, darkMode }: Background3DPr
     };
 
     const animate = (now: number) => {
-      const dt = Math.min(0.033, Math.max(0.001, (now - lastTime) / 1000));
+      const frameMs = now - lastTime;
+      if (isMobile && frameMs > 0 && frameMs < 350) {
+        frameCount++;
+        frameBudget += frameMs;
+        if (frameBudget >= 1800 && frameCount >= 12) {
+          const mean = frameBudget / frameCount;
+          const next = mean > 30 ? Math.max(0.7, quality - 0.1)
+            : mean < 19 ? Math.min(1, quality + 0.05) : quality;
+          if (Math.abs(next - quality) > 0.001) {
+            quality = next;
+            renderer.setPixelRatio(quality * pixelRatio(true));
+            renderer.getDrawingBufferSize(auroraUniforms.uResolution.value);
+          }
+          frameCount = frameBudget = 0;
+        }
+      }
+      const dt = Math.min(0.033, Math.max(0.001, frameMs / 1000));
       lastTime = now;
 
       const motionScale = prefersReduced ? 0.35 : 1.0;
@@ -2185,7 +2210,7 @@ export default function Background3D({ activeSection, darkMode }: Background3DPr
       // ======================================================================
       // F. BOUNDED ELASTIC SHELL DENTING & SMOOTH SEAMLESS NORMALS
       // ======================================================================
-      if (deform) {
+      if (deform && (hasExactOrbHit || shellMoving)) {
         const { geometry, vertToNode, nodeCount, restPos, restNorm, disp, vel } = deform;
         const posAttr = geometry.attributes.position as THREE.BufferAttribute;
         const dentRadius = ORB_RADIUS * 0.62;
@@ -2239,6 +2264,7 @@ export default function Background3D({ activeSection, darkMode }: Background3DPr
           }
         }
 
+        shellMoving = anyActive;
         if (anyActive) {
           for (let v = 0; v < posAttr.count; v++) {
             const n = vertToNode[v];
@@ -2276,7 +2302,7 @@ export default function Background3D({ activeSection, darkMode }: Background3DPr
         }
       }
 
-      if (now - lastSyncAt > 120) {
+      if (now - lastSyncAt > 1200) {
         lastSyncAt = now;
         saveCurrentOrbState();
       }
@@ -2321,6 +2347,7 @@ export default function Background3D({ activeSection, darkMode }: Background3DPr
 
       disposables.geometries.forEach((g) => g.dispose());
       disposables.materials.forEach((m) => m.dispose());
+      dropletInstanced.dispose();
       renderer.dispose();
       if (renderer.domElement.parentNode === container) {
         container.removeChild(renderer.domElement);

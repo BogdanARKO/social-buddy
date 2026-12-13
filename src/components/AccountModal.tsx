@@ -195,7 +195,7 @@ export const AccountModal: React.FC<AccountModalProps> = ({ displayName, onClose
               {loc.twoFaHint}
             </p>
 
-            <div className="flex gap-2">
+            <div className="flex flex-col sm:flex-row gap-2">
               {/* Country Selector on the Left */}
               <select
                 value={selectedCountry}
@@ -203,7 +203,7 @@ export const AccountModal: React.FC<AccountModalProps> = ({ displayName, onClose
                   setSelectedCountry(e.target.value);
                   setError(null);
                 }}
-                className="w-40 shrink-0 px-2.5 py-2.5 rounded-xl text-xs font-medium focus:outline-none cursor-pointer"
+                className="w-full sm:w-40 shrink-0 px-2.5 py-2.5 rounded-xl text-xs font-medium focus:outline-none cursor-pointer"
                 style={{
                   backgroundColor: 'var(--raised)',
                   color: 'var(--ink)',

@@ -118,6 +118,7 @@ export default function App() {
   }, [darkMode]);
 
   const handleNavigate = (section: NavSection) => {
+    window.scrollTo({ top: 0, behavior: 'instant' });
     setActiveSection(section);
     try {
       localStorage.setItem('social-buddy-active-tab', section);

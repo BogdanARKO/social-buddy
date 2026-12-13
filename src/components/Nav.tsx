@@ -265,6 +265,7 @@ export default function Nav({
             onClick={() => setMobileOpen(!mobileOpen)}
             className="w-9 h-9 rounded-lg flex items-center justify-center transition-colors hover:bg-[var(--raised)]"
             style={{ color: 'var(--ink)' }}
+            aria-expanded={mobileOpen}
             aria-label={a11y.menuAria}
           >
             {mobileOpen ? <X size={18} strokeWidth={1.5} /> : <Menu size={18} strokeWidth={1.5} />}
@@ -275,7 +276,7 @@ export default function Nav({
       {/* Mobile Dropdown Menu */}
       {mobileOpen && (
         <div
-          className="lg:hidden fixed inset-0 z-30 pt-14 pb-28 overflow-y-auto"
+          className="mobile-sheet lg:hidden fixed inset-0 z-30 pt-14 pb-28 overflow-y-auto"
           style={{ backgroundColor: 'rgba(10, 15, 25, 0.45)' }}
           onClick={() => setMobileOpen(false)}
         >
@@ -345,7 +346,7 @@ export default function Nav({
 
       {/* Mobile Bottom Navigation */}
       <nav
-        className="lg:hidden fixed bottom-0 left-0 right-0 z-40 border-t px-1"
+        className="mobile-tabs lg:hidden fixed bottom-0 left-0 right-0 z-40 border-t px-1"
         style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border-hairline)' }}
       >
         <div className="flex justify-around items-center py-1.5">
@@ -356,6 +357,7 @@ export default function Nav({
               <button
                 key={item.id} aria-current={isActive ? 'page' : undefined}
                 onClick={() => handleNav(item.id)}
+                aria-label={t(item.labelKey)}
                 className="flex-1 min-w-0 py-1 px-0.5 flex flex-col items-center gap-1 rounded-lg transition-colors"
                 style={{ color: isActive ? 'var(--accent)' : 'var(--ink-muted)' }}
               >
