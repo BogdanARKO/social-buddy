@@ -127,7 +127,7 @@ export default function Nav({
             const isActive = active === item.id;
             return (
               <button
-                key={item.id}
+                key={item.id} aria-current={isActive ? 'page' : undefined}
                 onClick={() => handleNav(item.id)}
                 className="w-full h-10 px-3 rounded-lg text-[14px] font-medium transition-[background-color,color] duration-150 flex items-center gap-3 text-start"
                 style={{
@@ -275,7 +275,7 @@ export default function Nav({
       {/* Mobile Dropdown Menu */}
       {mobileOpen && (
         <div
-          className="lg:hidden fixed inset-0 z-30 pt-14"
+          className="lg:hidden fixed inset-0 z-30 pt-14 pb-28 overflow-y-auto"
           style={{ backgroundColor: 'rgba(10, 15, 25, 0.45)' }}
           onClick={() => setMobileOpen(false)}
         >
@@ -289,7 +289,7 @@ export default function Nav({
               const isActive = active === item.id;
               return (
                 <button
-                  key={item.id}
+                  key={item.id} aria-current={isActive ? 'page' : undefined}
                   onClick={() => handleNav(item.id)}
                   className="w-full h-10 px-3 rounded-lg text-sm font-medium flex items-center gap-2.5 transition-colors"
                   style={{
@@ -354,7 +354,7 @@ export default function Nav({
             const isActive = active === item.id;
             return (
               <button
-                key={item.id}
+                key={item.id} aria-current={isActive ? 'page' : undefined}
                 onClick={() => handleNav(item.id)}
                 className="flex-1 min-w-0 py-1 px-0.5 flex flex-col items-center gap-1 rounded-lg transition-colors"
                 style={{ color: isActive ? 'var(--accent)' : 'var(--ink-muted)' }}

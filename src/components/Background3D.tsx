@@ -154,7 +154,7 @@ function buildMeniscusDiskGeometry(radialSteps: number, angularSteps: number): T
 
   for (let rIdx = 1; rIdx <= radialSteps; rIdx++) {
     const t = rIdx / radialSteps;
-    const r = Math.pow(t, 0.82) * 1.04;
+    const r = Math.pow(t, 0.82) * 1.002;
     for (let aIdx = 0; aIdx < angularSteps; aIdx++) {
       const ang = (aIdx / angularSteps) * Math.PI * 2;
       const x = Math.cos(ang) * r;
@@ -209,6 +209,8 @@ const AURORA_FRAGMENT_SHADER = `
   uniform float uIsMobile;
   uniform vec2 uResolution;
   uniform vec2 uPointer;
+  uniform vec2 uOrbUV;
+  uniform float uVibe;
 
   float hash(vec2 p) {
     return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123);
@@ -254,7 +256,12 @@ const AURORA_FRAGMENT_SHADER = `
   void main() {
     vec2 uv = vUv;
     vec2 aspectUv = vec2((uv.x - 0.5) * (uResolution.x / max(1.0, uResolution.y)), uv.y - 0.5);
-    vec2 parallaxUv = uv + (uPointer * 0.014);
+    vec2 delta = uv - uOrbUV;
+    delta.x *= uResolution.x / max(1.0, uResolution.y);
+    float halo = exp(-dot(delta, delta) * 11.0);
+    float tide = sin(uv.x * 4.0 + uTime * 0.39 + uOrbUV.x * 2.0);
+    vec2 parallaxUv = uv + (uPointer * 0.014)
+      + vec2(0.018 * tide, 0.038 * halo + 0.018 * uVibe);
 
     float r1 = auroraRibbon(parallaxUv, 0.4, 0.14, 0.34, 0.68);
     float r2 = auroraRibbon(parallaxUv, 2.1, -0.11, 0.28, 0.56);
@@ -274,6 +281,11 @@ const AURORA_FRAGMENT_SHADER = `
     vec3 colDark = darkBg + auroraDark * (0.65 + 0.35 * vignette);
     vec3 colLight = lightBg - (vec3(0.13, 0.09, 0.03) * (r1 * 0.35 + r2 * 0.35)) + auroraLight * 0.3;
 
+    vec3 veil = mix(vec3(0.34,0.28,0.94), vec3(0.04,0.82,0.74),
+      clamp(0.48 + 0.31 * tide + 0.21 * uVibe, 0.0, 1.0));
+    float glow = halo * 0.13 + r3 * 0.08 + r2 * 0.045;
+    colLight = mix(colLight, veil, glow * 0.55);
+    colDark += veil * glow;
     vec3 finalColor = mix(colLight, colDark, uIsDark);
     gl_FragColor = vec4(finalColor, 1.0);
   }
@@ -411,6 +423,10 @@ const CORE_FRAGMENT_SHADER = `
       lit = mix(lit, lit * vec3(0.68, 0.96, 1.04) + turquoise * caustic * 0.62, depthFactor * 0.76);
     }
 
+    vec3 metalR = reflect(-V, N);
+    float sweep = pow(max(0.0, dot(metalR, normalize(vec3(sin(uTime * 0.58), 0.62, 0.8)))), 32.0);
+    lit += mix(vec3(0.68,0.91,1.0), brightGold, glyphMask) * sweep * 0.65;
+    lit += vec3(0.20,0.34,0.74) * rim * (0.6 + 0.4 * sin(uTime + vOrbPos.y * 8.0));
     lit *= mix(0.95, 1.08, uIsDark);
     gl_FragColor = vec4(lit, 1.0);
   }
@@ -550,17 +566,19 @@ const LIQUID_BOWL_FRAGMENT_SHADER = `
     vec2 bFrac = fract(bubbleGridUv) - 0.5;
     float bSeed = hash2(bCell);
     float bRadius = 0.11 + 0.12 * fract(bSeed * 13.7);
-    float microBubble = smoothstep(bRadius, bRadius * 0.35, length(bFrac))
+    float microBubble = (1.0 - smoothstep(bRadius * 0.35, bRadius, length(bFrac)))
       * step(0.62 - 0.22 * uHoverAgitation, bSeed)
       * smoothstep(0.0, 0.05 * uLiqRadius, -surfaceDist);
 
     // Soft, natural meniscus glow (no harsh white paper band)
-    float meniscusRim = smoothstep(0.045 * uLiqRadius, 0.0, -surfaceDist) * 0.32;
+    float meniscusRim = (1.0 - smoothstep(0.0, 0.045 * uLiqRadius, -surfaceDist)) * 0.32;
 
     vec3 L1 = normalize(vec3(0.52, 0.78, 0.58));
     vec3 H1 = normalize(L1 + V);
     float spec = pow(max(0.0, dot(N, H1)), 64.0);
 
+    float aurora = 0.5 + 0.5 * sin(uTime * 0.91 + 4.8 * vOrbPos.x + 2.6 * depthNorm + uMood);
+    liqCol = mix(liqCol, mix(vec3(0.26,0.19,0.91), vec3(0.06,0.91,0.79), aurora), 0.24);
     vec3 col = liqCol * (0.76 + 0.26 * NdotV);
     col += mix(surfaceAqua, goldenGlint, 0.26) * caustics * (0.34 - 0.14 * depthNorm);
     col += vec3(0.84, 0.99, 1.0) * microBubble * 0.65;
@@ -620,7 +638,8 @@ const MENISCUS_VERTEX_SHADER = `
     float rDummy = 0.0;
     vec3 posU = computeSurfacePos(position.xy + vec2(eps, 0.0), sliceRadius, wDummy, rDummy);
     vec3 posV = computeSurfacePos(position.xy + vec2(0.0, eps), sliceRadius, wDummy, rDummy);
-    vec3 worldN = normalize(cross(posV - displacedOrbPos, posU - displacedOrbPos));
+    vec3 gradient = cross(posV - displacedOrbPos, posU - displacedOrbPos);
+    vec3 worldN = dot(gradient, gradient) > 1e-14 ? normalize(gradient) : uLiquidNormal;
     if (dot(worldN, uLiquidNormal) < 0.0) worldN = -worldN;
 
     vOrbPos = displacedOrbPos;
@@ -692,6 +711,8 @@ const MENISCUS_FRAGMENT_SHADER = `
     col += vec3(0.96, 1.0, 1.0) * spec1 * 0.72;
     col += vec3(0.42, 0.95, 0.95) * wallRim * 0.32;
     col += crestCyan * fresnel * 0.38;
+    float bead = 1.0 - smoothstep(0.005, 0.027, abs(vRNorm - 0.975));
+    col += vec3(0.68, 0.95, 1.0) * bead * (0.44 + 0.23 * sin(6.0 * vOrbPos.x - uTime * 1.7));
     col *= mix(0.94, 1.06, uIsDark);
 
     float alpha = clamp((0.56 + fresnel * 0.22 + wallRim * 0.18 + spec1 * 0.28) * edgeFade, 0.0, 0.90);
@@ -719,7 +740,7 @@ const DROPLET_VERTEX_SHADER = `
       float invS2 = 1.0 / max(1e-5, dot(ax2, ax2));
       vec3 objN = ax0 * (normal.x * invS0) + ax1 * (normal.y * invS1) + ax2 * (normal.z * invS2);
       vec3 transformedNormal = normalMatrix * normalize(objN);
-      vSeed = fract(instanceMatrix[3][0] * 17.3 + instanceMatrix[3][1] * 31.7);
+      vSeed = fract(float(gl_InstanceID) * 0.618034);
     #else
       vec4 worldPos = modelMatrix * vec4(position, 1.0);
       vec3 transformedNormal = normalMatrix * normal;
@@ -763,7 +784,8 @@ const DROPLET_FRAGMENT_SHADER = `
     // Mode 1: Submerged rising gas/water bubble ("бульканье" inside the lower liquid)
     if (vIsBubble > 0.5) {
       float bubbleRim = pow(1.0 - NdotV, 1.85);
-      vec3 bubbleCol = mix(vec3(0.32, 0.96, 0.98), vec3(0.92, 1.0, 1.0), bubbleRim);
+      vec3 pearl = mix(vec3(0.32, 0.96, 0.98), vec3(0.53, 0.59, 1.0), 0.5 + 0.5 * sin(uTime + vSeed * 6.28));
+      vec3 bubbleCol = mix(pearl, vec3(0.92, 1.0, 1.0), bubbleRim);
       bubbleCol += vec3(1.0) * specMain * 1.6 + vec3(0.65, 0.98, 1.0) * specBack * 0.55;
       float bAlpha = clamp(0.14 + bubbleRim * 0.78 + specMain * 0.85, 0.0, 0.96);
       gl_FragColor = vec4(bubbleCol * mix(0.95, 1.08, uIsDark), bAlpha);
@@ -845,7 +867,7 @@ const GLASS_SHELL_FRAGMENT_SHADER = `
     }
 
     float rimOuter = pow(1.0 - NdotV, 4.4);
-    float rimMid   = smoothstep(0.46, 0.14, NdotV) * smoothstep(0.03, 0.16, NdotV);
+    float rimMid   = (1.0 - smoothstep(0.14, 0.46, NdotV)) * smoothstep(0.03, 0.16, NdotV);
     float wallBand = pow(1.0 - NdotV, 2.2) * 0.22;
 
     vec3 dispColor = vec3(
@@ -857,7 +879,7 @@ const GLASS_SHELL_FRAGMENT_SHADER = `
     vec3 R = reflect(-V, N);
     vec3 studioKeyDir = normalize(vec3(-0.48, 0.68, 0.55));
     float softboxDot = max(0.0, dot(R, studioKeyDir));
-    float windowHighlight = smoothstep(0.84, 0.93, softboxDot) * (0.85 + 0.15 * sin(R.x * 18.0));
+    float windowHighlight = smoothstep(0.88, 0.985, softboxDot) * (0.85 + 0.15 * sin(R.x * 18.0));
     float pinpointSpec = pow(max(0.0, dot(N, normalize(vec3(0.52, 0.78, 0.62) + V))), 140.0);
 
     vec3 warmBounceDir = normalize(vec3(0.58, -0.64, 0.50));
@@ -870,13 +892,30 @@ const GLASS_SHELL_FRAGMENT_SHADER = `
     glassCol += dispColor * 0.35;
     glassCol += vec3(0.96, 0.99, 1.0) * (windowHighlight * 0.78 + pinpointSpec * 1.35);
     glassCol += vec3(1.0, 0.82, 0.44) * warmSpec * 0.36;
+    // A long reflected strip and a second, narrower curved catchlight.
+    float phase = uTime * 0.51 + R.x * 1.4;
+    float strip = 1.0 - smoothstep(0.015, 0.068, abs(R.y - 0.61 + R.x * 0.21 + 0.05 * sin(phase)));
+    strip *= smoothstep(-0.15, 0.45, R.z) * (1.0 - smoothstep(0.16, 0.68, R.x));
+    float arc = (1.0 - smoothstep(0.006, 0.042, abs(R.x + 0.65 + 0.09 * sin(phase + R.y))))
+      * smoothstep(0.05, 0.79, -R.z) * (1.0 - smoothstep(0.28, 0.6, abs(R.y)));
+    // Schlick reflectance with air / borosilicate IOR ~1.47.
+    float fresnel = 0.036 + 0.964 * pow(1.0 - NdotV, 5.0);
+    vec3 spectrum = 0.5 + 0.5 * cos(vec3(0.0, 2.09, 4.19) + 10.0 * NdotV + phase + 3.0 * R.y);
+    glassCol += spectrum * (0.18 * rimMid + 0.24 * fresnel);
+    glassCol += vec3(0.89, 0.98, 1.0) * (strip * 0.86 + arc * 0.74);
     glassCol += dentGlow;
+    // Keep the reflection luminous even at low opacity on a white page.
+    float edgeLight = smoothstep(0.25, 0.52, NdotV);
+    glassCol = mix(glassCol, max(glassCol, vec3(0.82, 0.93, 1.0)), edgeLight * (1.0 - uIsDark));
+    float bevel = 1.0 - smoothstep(0.008, 0.058, abs(NdotV - 0.26));
+    glassCol += bevel * (0.25 + 0.38 * spectrum);
 
-    float lightModeContour = (1.0 - uIsDark) * smoothstep(0.28, 0.04, NdotV) * 0.36;
+    float lightModeContour = (1.0 - uIsDark) * (1.0 - smoothstep(0.04, 0.28, NdotV)) * 0.36;
     glassCol = mix(glassCol, vec3(0.08, 0.32, 0.58), lightModeContour * (1.0 - windowHighlight));
 
     float alpha = 0.025
-      + rimOuter * 0.78
+      + strip * 0.54 + arc * 0.48 + fresnel * 0.15
+      + bevel * 0.25 + rimOuter * 0.78
       + rimMid * 0.24
       + lightModeContour * 0.45
       + windowHighlight * 0.58
@@ -950,6 +989,7 @@ export default function Background3D({ activeSection, darkMode }: Background3DPr
     renderer.setSize(window.innerWidth, window.innerHeight);
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.08;
+    renderer.domElement.className = 'fixed inset-0 pointer-events-none z-0';
     renderer.domElement.style.width = '100%';
     renderer.domElement.style.height = '100%';
     renderer.domElement.style.display = 'block';
@@ -980,6 +1020,8 @@ export default function Background3D({ activeSection, darkMode }: Background3DPr
       uIsMobile: { value: isMobile ? 1.0 : 0.0 },
       uResolution: { value: new THREE.Vector2(window.innerWidth * dpr, window.innerHeight * dpr) },
       uPointer: { value: new THREE.Vector2(0, 0) },
+      uOrbUV: { value: new THREE.Vector2(0.5, 0.5) },
+      uVibe: { value: 0 },
     };
     const auroraMat = new THREE.ShaderMaterial({
       vertexShader: AURORA_VERTEX_SHADER,
@@ -1272,10 +1314,12 @@ export default function Background3D({ activeSection, darkMode }: Background3DPr
 
     const innerRingMesh = new THREE.Mesh(fallbackRingGeo, coreMaterial);
     innerRingMesh.rotation.set(0.58, 0.32, 0.1);
+    innerRingMesh.scale.setScalar(1.13);
     innerRingMesh.renderOrder = 1;
 
     const outerGimbalMesh = new THREE.Mesh(fallbackGimbalGeo, coreMaterial);
     outerGimbalMesh.rotation.set(-0.88, 0.48, 0.25);
+    outerGimbalMesh.scale.setScalar(1.085);
     outerGimbalMesh.renderOrder = 1;
 
     coreRig.add(coreMesh, innerRingMesh, outerGimbalMesh);
@@ -1500,6 +1544,7 @@ export default function Background3D({ activeSection, darkMode }: Background3DPr
 
     // Passive Pointer & Touch State — NEVER blocks clicks/scroll on page elements,
     // and ONLY triggers orb interactions when raycast hits the orb bounding sphere!
+    const auroraTarget = new THREE.Vector2();
     const pointerNdc = new THREE.Vector2(99, 99);
     const prevPointerNdc = new THREE.Vector2(99, 99);
     const pointerDeltaWorld = new THREE.Vector2(0, 0);
@@ -1541,7 +1586,7 @@ export default function Background3D({ activeSection, darkMode }: Background3DPr
       }
       prevPointerNdc.set(nx, ny);
       pointerNdc.set(nx, ny);
-      auroraUniforms.uPointer.value.set(nx, ny);
+      auroraTarget.set(nx, ny);
       pointerInsideWindow = true;
     };
 
@@ -1555,6 +1600,7 @@ export default function Background3D({ activeSection, darkMode }: Background3DPr
     };
 
     const onPointerLeave = () => {
+      auroraTarget.set(0, 0);
       pointerInsideWindow = false;
       pointerNdc.set(99, 99);
       prevPointerNdc.set(99, 99);
@@ -1574,6 +1620,7 @@ export default function Background3D({ activeSection, darkMode }: Background3DPr
     };
 
     const onTouchEnd = () => {
+      auroraTarget.set(0, 0);
       pointerInsideWindow = false;
       pointerNdc.set(99, 99);
       prevPointerNdc.set(99, 99);
@@ -1627,6 +1674,7 @@ export default function Background3D({ activeSection, darkMode }: Background3DPr
     let lastTime = performance.now();
     let elapsed = 0;
     let lastSyncAt = 0;
+    let bank = 0;
     let splashSpawnTimer = 0;
     let splashCursor = BUBBLE_COUNT;
 
@@ -1789,6 +1837,9 @@ export default function Background3D({ activeSection, darkMode }: Background3DPr
 
       orbGroup.position.set(posState.x, posState.y, 0);
       sharedOrbCenter.set(posState.x, posState.y, 0);
+      auroraUniforms.uPointer.value.lerp(auroraTarget, 1 - Math.exp(-8 * dt));
+      auroraUniforms.uOrbUV.value.set(0.5 + posState.x / (2 * halfW), 0.5 + posState.y / (2 * halfH));
+      auroraUniforms.uVibe.value = nextMood;
 
       const rawAx = THREE.MathUtils.clamp((posState.vx - prevVx) / dt, -24, 24);
       const rawAy = THREE.MathUtils.clamp((posState.vy - prevVy) / dt, -24, 24);
@@ -1796,6 +1847,8 @@ export default function Background3D({ activeSection, darkMode }: Background3DPr
       // ======================================================================
       // C. INNER SCULPTED CORE & COUNTER-ROTATING GIMBAL MECHANISM
       // ======================================================================
+      bank += (Math.atan2(posState.vy, 1 + Math.abs(posState.vx)) - bank) * (1 - Math.exp(-3.8 * dt));
+      coreRig.rotation.z += dt * (0.28 * bank + 0.065 * Math.sin(elapsed * 1.2));
       const hoverSpinBoost = sloshState.hoverAgitation * 0.65;
       coreRig.rotation.y +=
         dt * ((0.36 + hoverSpinBoost) * motionScale + sectionPulseRef.current * 0.65) +
@@ -1836,10 +1889,16 @@ export default function Background3D({ activeSection, darkMode }: Background3DPr
         posState.vy * 0.26 +
         rollingSurgeZ;
 
-      sloshState.svx += sloshAccX * dt;
-      sloshState.svz += sloshAccZ * dt;
-      sloshState.sx += sloshState.svx * dt;
-      sloshState.sz += sloshState.svz * dt;
+      // Split the spring step on longer frames to preserve the wave phase.
+      const halfStep = dt * 0.5;
+      sloshState.svx += sloshAccX * halfStep;
+      sloshState.svz += sloshAccZ * halfStep;
+      sloshState.sx += sloshState.svx * halfStep;
+      sloshState.sz += sloshState.svz * halfStep;
+      sloshState.svx += (sloshAccX - halfStep * (sloshStiffness * sloshState.svx + sloshDamping * sloshAccX)) * halfStep;
+      sloshState.svz += (sloshAccZ - halfStep * (0.92 * sloshStiffness * sloshState.svz + sloshDamping * sloshAccZ)) * halfStep;
+      sloshState.sx += sloshState.svx * halfStep;
+      sloshState.sz += sloshState.svz * halfStep;
 
       const tiltMag = Math.hypot(sloshState.sx, sloshState.sz);
       if (tiltMag > 0.82) {
@@ -1911,13 +1970,13 @@ export default function Background3D({ activeSection, darkMode }: Background3DPr
         triggerSplashEruption(1, 0.96 + sloshState.energy * 0.45 + sloshState.hoverAgitation * 0.35, undefined, undefined, fromRing);
       }
 
-      const maxInnerShellR = ORB_RADIUS * 0.875;
       const maxBubbleBowlR = LIQ_RADIUS * 0.90;
-      const minCoreClearR = ORB_RADIUS * 0.535;
+      const minCoreClearR = ORB_RADIUS * 0.60;
       const gravity = -3.15 * ORB_RADIUS * motionScale;
 
       for (let i = 0; i < TOTAL_PARTICLES; i++) {
         const p = particles[i];
+        const maxInnerShellR = ORB_RADIUS * 0.93 - 2.26 * p.baseRadius;
         p.age += dt;
 
         if (p.role === 'bubble') {
@@ -2153,7 +2212,8 @@ export default function Background3D({ activeSection, darkMode }: Background3DPr
               const centerProfile = 1 - normDist * normDist;
               const smoothCore = centerProfile * centerProfile;
               // Soft outer rim bulge balances the central cushion dent visually
-              const rimRing = Math.exp(-Math.pow((normDist - 0.78) / 0.22, 2)) * 0.26;
+              const rimRing = Math.exp(-Math.pow((normDist - 0.78) / 0.22, 2)) * 0.26
+                * (1 - THREE.MathUtils.smoothstep(normDist, 0.8, 1));
               targetDisp = -dentDepth * smoothCore + dentDepth * rimRing;
             }
           }
@@ -2166,15 +2226,15 @@ export default function Background3D({ activeSection, darkMode }: Background3DPr
             const nextVel = currentVel + force * dt;
             const nextDisp = THREE.MathUtils.clamp(
               currentDisp + nextVel * dt,
-              -ORB_RADIUS * 0.062,
+              -ORB_RADIUS * 0.059,
               ORB_RADIUS * 0.032,
             );
             vel[n] = nextVel;
             disp[n] = nextDisp;
             anyActive = true;
-          } else if (currentDisp !== 0) {
+          } else if (currentDisp !== Math.fround(targetDisp)) {
             vel[n] = 0;
-            disp[n] = 0;
+            disp[n] = targetDisp;
             anyActive = true;
           }
         }

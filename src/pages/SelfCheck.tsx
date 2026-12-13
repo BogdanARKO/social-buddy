@@ -188,7 +188,7 @@ export default function SelfCheck({ state, setState }: SelfCheckProps) {
           {/* Progress Bar */}
           <div className="h-2 rounded-full overflow-hidden" style={{ backgroundColor: 'var(--raised)' }}>
             <div
-              className="h-full rounded-full transition-[width] duration-200"
+              className="flow-meter h-full rounded-full transition-[width] duration-200"
               style={{
                 width: `${progressPercent}%`,
                 backgroundColor: 'var(--accent)',
@@ -338,6 +338,8 @@ export default function SelfCheck({ state, setState }: SelfCheckProps) {
               />
               <PolarRadiusAxis domain={[0, 10]} tick={false} axisLine={false} />
               <Radar
+                animationDuration={950}
+                animationEasing="ease-out"
                 name="Score"
                 dataKey="score"
                 stroke="var(--accent)"

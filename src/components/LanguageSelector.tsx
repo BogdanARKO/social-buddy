@@ -26,7 +26,7 @@ export default function LanguageSelector() {
       <button
         type="button"
         onClick={() => setOpen((o) => !o)}
-        className="flex items-center gap-1.5 h-9 px-2.5 rounded-lg border text-xs font-medium transition-colors cursor-pointer"
+        className="toolbar-glass flex items-center gap-1.5 h-9 px-2.5 rounded-lg border text-xs font-medium transition-colors cursor-pointer"
         style={{
           backgroundColor: 'var(--surface)',
           borderColor: 'var(--border-hairline)',

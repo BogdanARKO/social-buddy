@@ -367,7 +367,7 @@ export default function Learn({ state, setState }: LearnProps) {
         </div>
         <div className="h-2 rounded-full overflow-hidden" style={{ backgroundColor: 'var(--raised)' }}>
           <div
-            className="h-full rounded-full transition-[width] duration-200"
+            className="flow-meter h-full rounded-full transition-[width] duration-200"
             style={{
               width: `${progressPct}%`,
               backgroundColor: 'var(--accent)',
@@ -404,7 +404,7 @@ export default function Learn({ state, setState }: LearnProps) {
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-2 flex-wrap mb-1">
                     <span className="tag text-[10px]">{lesson.tag}</span>
-                    <span className="text-[11px] font-medium" style={{ color: 'var(--ink-muted)' }}>В· {lesson.readTime}</span>
+                    <span className="text-[11px] font-medium" style={{ color: 'var(--ink-muted)' }}>· {lesson.readTime}</span>
                     {passed && (
                       <span className="tag tag-accent text-[10px]">
                         {ui.passedBadge}

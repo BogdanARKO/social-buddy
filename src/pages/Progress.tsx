@@ -474,7 +474,7 @@ export default function Progress({ state, setState }: ProgressProps) {
                   radius={[6, 6, 2, 2]}
                   maxBarSize={40}
                   isAnimationActive={true}
-                  animationDuration={220}
+                  animationDuration={610}
                   animationEasing="ease-out"
                 />
                 <Line
@@ -485,7 +485,7 @@ export default function Progress({ state, setState }: ProgressProps) {
                   stroke="var(--warn)"
                   strokeWidth={2.5}
                   isAnimationActive={true}
-                  animationDuration={750}
+                  animationDuration={900}
                   animationEasing="ease-out"
                   dot={{
                     fill: 'var(--surface)',

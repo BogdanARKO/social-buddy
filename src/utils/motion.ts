@@ -5,14 +5,14 @@ function prefersReducedMotion(): boolean {
   return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 }
 
-/** Smooth, fast (< 220ms) page transition using anime.js */
+/** Layered page transition using anime.js */
 export function animatePageEntrance(container: HTMLElement | null): void {
   if (!container || prefersReducedMotion()) return;
   try {
     animate(container, {
       opacity: [0, 1],
-      translateY: [6, 0],
-      duration: 185,
+      translateY: [10, 0],
+      duration: 305,
       ease: 'outExpo',
     });
 
@@ -20,9 +20,10 @@ export function animatePageEntrance(container: HTMLElement | null): void {
     if (cards.length > 0 && cards.length <= 12) {
       animate(cards, {
         opacity: [0, 1],
-        translateY: [5, 0],
-        duration: 190,
-        delay: stagger(20, { start: 15 }),
+        translateY: [12, 0],
+        scale: [0.985, 1],
+        duration: 370,
+        delay: stagger(29, { start: 32 }),
         ease: 'outExpo',
       });
     }
@@ -31,15 +32,15 @@ export function animatePageEntrance(container: HTMLElement | null): void {
   }
 }
 
-/** Crisp modal entrance animation (< 200ms) using anime.js */
+/** Crisp modal entrance animation using anime.js */
 export function animateModalEntrance(panel: HTMLElement | null): void {
   if (!panel || prefersReducedMotion()) return;
   try {
     animate(panel, {
       opacity: [0, 1],
       scale: [0.97, 1],
-      translateY: [6, 0],
-      duration: 180,
+      translateY: [10, 0],
+      duration: 285,
       ease: 'outExpo',
     });
   } catch {

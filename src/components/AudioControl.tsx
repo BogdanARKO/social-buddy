@@ -18,7 +18,7 @@ export default function AudioControl() {
 
   return (
     <div
-      className="flex items-center gap-1.5 h-9 px-2.5 rounded-lg border transition-colors"
+      className="toolbar-glass flex items-center gap-1.5 h-9 px-2.5 rounded-lg border transition-colors"
       style={{
         backgroundColor: !muted ? 'var(--accent-soft)' : 'var(--surface)',
         borderColor: !muted ? 'var(--accent)' : 'var(--border-hairline)',

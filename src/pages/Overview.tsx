@@ -81,7 +81,7 @@ function WeekOverviewChart({
 
   return (
     <div className="relative pt-4 pb-1">
-      <div className="relative flex gap-3 items-end" style={{ height: 140 }}>
+      <div className="relative flex gap-1 sm:gap-3 items-end" style={{ height: 140 }}>
         {/* Goal threshold line */}
         <div
           className="absolute left-0 right-0 border-t border-dashed pointer-events-none flex justify-end"
@@ -104,7 +104,7 @@ function WeekOverviewChart({
           const overGoal = entry ? getScreenTimeTotalMinutes(entry) > goalMinutes : false;
 
           return (
-            <div key={dateStr} className="flex-1 flex flex-col items-center gap-2 group relative">
+            <div key={dateStr} className="flex-1 min-w-0 flex flex-col items-center gap-2 group relative">
               {entry && (
                 <div
                   className="opacity-0 group-hover:opacity-100 transition-opacity duration-150 absolute -top-8 border px-2 py-0.5 rounded-md pointer-events-none text-[11px] font-medium whitespace-nowrap z-10 tabular-nums"
@@ -135,7 +135,7 @@ function WeekOverviewChart({
               />
 
               <span
-                className="text-xs"
+                className="text-[10px] sm:text-xs"
                 style={{
                   color: isToday ? 'var(--ink)' : 'var(--ink-muted)',
                   fontWeight: isToday ? 600 : 400,
@@ -236,7 +236,7 @@ export default function Overview({ state, setState, onNavigate }: OverviewProps)
       )}
 
       {/* 4 Compact Stat Cards — numbers & quiet comparison */}
-      <div className="stagger-1 grid grid-cols-2 lg:grid-cols-4 gap-3">
+      <div className="overview-metrics stagger-1 grid grid-cols-2 lg:grid-cols-4 gap-3">
         <div className="card">
           <div className="stat-label mb-2">{t('overview.today')}</div>
           {todayEntry ? (
@@ -313,7 +313,7 @@ export default function Overview({ state, setState, onNavigate }: OverviewProps)
 
       {/* Main Chart Moment */}
       <div className="stagger-2 card">
-        <div className="flex items-center justify-between gap-4 mb-2">
+        <div className="flex items-center justify-between flex-wrap gap-4 mb-2">
           <div>
             <h2 className="text-base font-medium" style={{ color: 'var(--ink)' }}>
               {t('overview.last7Title')}
@@ -390,7 +390,7 @@ export default function Overview({ state, setState, onNavigate }: OverviewProps)
                 style={{
                   backgroundColor: ach.unlocked ? 'var(--raised)' : 'var(--surface)',
                   borderColor: ach.unlocked ? 'var(--accent)' : 'var(--border-hairline)',
-                  opacity: ach.unlocked ? 1 : 0.55,
+                  opacity: ach.unlocked ? 1 : 0.82,
                 }}
               >
                 <span

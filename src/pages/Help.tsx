@@ -81,7 +81,7 @@ export default function Help({ state, setState }: HelpProps) {
         </div>
         <div className="h-2 rounded-full overflow-hidden" style={{ backgroundColor: 'var(--raised)' }}>
           <div
-            className="h-full rounded-full transition-[width] duration-200"
+            className="flow-meter h-full rounded-full transition-[width] duration-200"
             style={{
               width: `${progressPct}%`,
               backgroundColor: 'var(--accent)',
@@ -143,7 +143,7 @@ export default function Help({ state, setState }: HelpProps) {
                   <div className="flex items-center gap-2 text-xs" style={{ color: 'var(--ink-secondary)' }}>
                     <RealisticClockIcon size={15} />
                     <span className="font-semibold" style={{ color: 'var(--ink)' }}>{ex.duration}</span>
-                    <span>В·</span>
+                    <span>·</span>
                     <span className="truncate">{ex.shortDesc}</span>
                   </div>
                 </div>
