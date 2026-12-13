@@ -343,23 +343,19 @@ const CORE_FRAGMENT_SHADER = `
 
   float microEngraving(vec3 p) {
     vec3 n = normalize(p + vec3(1e-5));
-    float theta = atan(n.z, n.x);
     float phi = asin(clamp(n.y, -1.0, 1.0));
-    float rings = cos(phi * 34.0);
-    float ticks = cos(theta * 24.0 + step(0.0, sin(phi * 12.0)) * 1.57);
-    float circuit = smoothstep(0.72, 0.92, rings * ticks);
-    float fineNoise = noise3(p * 18.0);
-    return circuit * 0.65 + fineNoise * 0.35;
+    float cosLat = cos(phi);
+    float rings = cos(phi * 28.0);
+    // Use continuous Cartesian/harmonic patterns without atan/step branch cuts so normals stay smooth everywhere
+    float gridA = sin(n.x * 18.0 + cos(n.z * 12.0) * 1.4) * cos(n.z * 18.0 - sin(n.y * 10.0) * 1.2);
+    float circuit = smoothstep(0.35, 0.88, rings * 0.45 + gridA * 0.55 * cosLat);
+    float fineNoise = noise3(p * 14.0);
+    return circuit * 0.58 + fineNoise * 0.28;
   }
 
   void main() {
-    float engrave = microEngraving(vLocalPos * 2.4);
-    vec3 dpdx = dFdx(vOrbPos);
-    vec3 dpdy = dFdy(vOrbPos);
-    float dhdx = dFdx(engrave);
-    float dhdy = dFdy(engrave);
-    vec3 bumpOffset = (dhdx * cross(vNormal, dpdy) + dhdy * cross(dpdx, vNormal)) * 0.16;
-    vec3 N = normalize(vNormal + bumpOffset);
+    float engrave = microEngraving(vLocalPos * 2.2);
+    vec3 N = normalize(vNormal + normalize(vNormal) * (engrave - 0.4) * 0.08);
     vec3 V = normalize(vViewDir);
 
     float reliefHeight = vUv.x;
@@ -715,8 +711,14 @@ const DROPLET_VERTEX_SHADER = `
   void main() {
     #ifdef USE_INSTANCING
       vec4 worldPos = modelMatrix * instanceMatrix * vec4(position, 1.0);
-      mat3 instMat3 = mat3(instanceMatrix);
-      vec3 transformedNormal = normalMatrix * normalize(instMat3 * normal);
+      vec3 ax0 = vec3(instanceMatrix[0][0], instanceMatrix[0][1], instanceMatrix[0][2]);
+      vec3 ax1 = vec3(instanceMatrix[1][0], instanceMatrix[1][1], instanceMatrix[1][2]);
+      vec3 ax2 = vec3(instanceMatrix[2][0], instanceMatrix[2][1], instanceMatrix[2][2]);
+      float invS0 = 1.0 / max(1e-5, dot(ax0, ax0));
+      float invS1 = 1.0 / max(1e-5, dot(ax1, ax1));
+      float invS2 = 1.0 / max(1e-5, dot(ax2, ax2));
+      vec3 objN = ax0 * (normal.x * invS0) + ax1 * (normal.y * invS1) + ax2 * (normal.z * invS2);
+      vec3 transformedNormal = normalMatrix * normalize(objN);
       vSeed = fract(instanceMatrix[3][0] * 17.3 + instanceMatrix[3][1] * 31.7);
     #else
       vec4 worldPos = modelMatrix * vec4(position, 1.0);
@@ -807,7 +809,7 @@ const GLASS_SHELL_VERTEX_SHADER = `
 
   void main() {
     vLocalPos = position;
-    float rDiff = clamp((uOrbRadius - length(position)) / max(0.001, uOrbRadius * 0.25), 0.0, 1.0);
+    float rDiff = clamp((uOrbRadius - length(position)) / max(0.001, uOrbRadius * 0.08), 0.0, 1.0);
     vDentAmount = rDiff;
 
     vec4 mvPos = modelViewMatrix * vec4(position, 1.0);
@@ -862,7 +864,7 @@ const GLASS_SHELL_FRAGMENT_SHADER = `
     float warmSpec = pow(max(0.0, dot(R, warmBounceDir)), 22.0);
 
     vec3 cyanEdge = mix(vec3(0.22, 0.82, 0.96), vec3(0.86, 0.97, 1.0), rimOuter);
-    vec3 dentGlow = vec3(0.20, 0.94, 0.88) * vDentAmount * 0.75;
+    vec3 dentGlow = vec3(0.20, 0.94, 0.88) * vDentAmount * 0.62;
 
     vec3 glassCol = cyanEdge * (rimOuter * 1.15 + rimMid * 0.42 + wallBand);
     glassCol += dispColor * 0.35;
@@ -880,7 +882,7 @@ const GLASS_SHELL_FRAGMENT_SHADER = `
       + windowHighlight * 0.58
       + pinpointSpec * 0.85
       + warmSpec * 0.20
-      + vDentAmount * 0.32;
+      + vDentAmount * 0.24;
 
     gl_FragColor = vec4(glassCol, clamp(alpha, 0.0, 0.96));
   }
@@ -1173,10 +1175,13 @@ export default function Background3D({ activeSection, darkMode }: Background3DPr
 
     interface DeformBuffers {
       geometry: THREE.BufferGeometry;
+      vertToNode: Int32Array;
+      nodeCount: number;
       restPos: Float32Array;
       restNorm: Float32Array;
       disp: Float32Array;
       vel: Float32Array;
+      normSum: Float32Array;
     }
 
     let deform: DeformBuffers | null = null;
@@ -1188,27 +1193,47 @@ export default function Background3D({ activeSection, darkMode }: Background3DPr
         geo.computeVertexNormals();
         normAttr = geo.attributes.normal as THREE.BufferAttribute;
       }
-      const count = posAttr.count;
-      const restPos = new Float32Array(count * 3);
-      const restNorm = new Float32Array(count * 3);
-      for (let i = 0; i < count; i++) {
-        restPos[i * 3] = posAttr.getX(i);
-        restPos[i * 3 + 1] = posAttr.getY(i);
-        restPos[i * 3 + 2] = posAttr.getZ(i);
-        restNorm[i * 3] = normAttr.getX(i);
-        restNorm[i * 3 + 1] = normAttr.getY(i);
-        restNorm[i * 3 + 2] = normAttr.getZ(i);
+      const vertCount = posAttr.count;
+      const vertToNode = new Int32Array(vertCount);
+      const nodeMap = new Map<string, number>();
+      const nodePositions: number[] = [];
+      const nodeNormals: number[] = [];
+
+      // Weld coincident vertices (e.g. UV seams) so deformation & normals stay seamless
+      for (let i = 0; i < vertCount; i++) {
+        const x = posAttr.getX(i);
+        const y = posAttr.getY(i);
+        const z = posAttr.getZ(i);
+        const key = `${Math.round(x * 2000)}_${Math.round(y * 2000)}_${Math.round(z * 2000)}`;
+        let nodeIdx = nodeMap.get(key);
+        if (nodeIdx === undefined) {
+          nodeIdx = nodePositions.length / 3;
+          nodeMap.set(key, nodeIdx);
+          nodePositions.push(x, y, z);
+          const rLen = Math.hypot(x, y, z) || 1;
+          nodeNormals.push(x / rLen, y / rLen, z / rLen);
+        }
+        vertToNode[i] = nodeIdx;
       }
+
+      const nodeCount = nodePositions.length / 3;
       deform = {
         geometry: geo,
-        restPos,
-        restNorm,
-        disp: new Float32Array(count),
-        vel: new Float32Array(count),
+        vertToNode,
+        nodeCount,
+        restPos: new Float32Array(nodePositions),
+        restNorm: new Float32Array(nodeNormals),
+        disp: new Float32Array(nodeCount),
+        vel: new Float32Array(nodeCount),
+        normSum: new Float32Array(nodeCount * 3),
       };
     };
 
-    const fallbackShellGeo = new THREE.IcosahedronGeometry(ORB_RADIUS, isMobile ? 3 : 4);
+    const fallbackShellGeo = new THREE.SphereGeometry(
+      ORB_RADIUS,
+      isMobile ? 36 : 56,
+      isMobile ? 28 : 42,
+    );
     const fallbackCoreGeo = buildFallbackCoreGeometry(ORB_RADIUS * 0.38, isMobile ? 3 : 4);
     const fallbackRingGeo = buildFallbackSegmentedRing(
       ORB_RADIUS * 0.515,
@@ -1474,7 +1499,7 @@ export default function Background3D({ activeSection, darkMode }: Background3DPr
     window.addEventListener('social-buddy-mood', onMoodEvent);
 
     // Passive Pointer & Touch State — NEVER blocks clicks/scroll on page elements,
-    // and ONLY triggers orb interactions when raycast hits shellFrontMesh directly!
+    // and ONLY triggers orb interactions when raycast hits the orb bounding sphere!
     const pointerNdc = new THREE.Vector2(99, 99);
     const prevPointerNdc = new THREE.Vector2(99, 99);
     const pointerDeltaWorld = new THREE.Vector2(0, 0);
@@ -1482,6 +1507,8 @@ export default function Background3D({ activeSection, darkMode }: Background3DPr
     let pendingDirectClickBurst = false;
 
     const raycaster = new THREE.Raycaster();
+    const orbBoundSphere = new THREE.Sphere(sharedOrbCenter, ORB_RADIUS);
+    const hitWorldPt = new THREE.Vector3();
     const localHit = new THREE.Vector3();
 
     const saveCurrentOrbState = () => {
@@ -1645,18 +1672,16 @@ export default function Background3D({ activeSection, darkMode }: Background3DPr
       sectionPulseRef.current = Math.max(0, sectionPulseRef.current - dt * 2.2);
 
       // ======================================================================
-      // A. EXACT HIT-TEST ON THE ORB ONLY (NO GLOBAL CURSOR ATTRACTION!)
+      // A. EXACT HIT-TEST ON THE ORB BOUNDING SPHERE (ZERO RAYCAST JITTER!)
       // ======================================================================
       let hasExactOrbHit = false;
       if (pointerInsideWindow && pointerNdc.x < 50) {
-        // Ensure world matrix is current before raycasting
-        orbGroup.updateMatrixWorld();
+        orbBoundSphere.center.copy(sharedOrbCenter);
         raycaster.setFromCamera(pointerNdc, camera);
-        const hits = raycaster.intersectObject(shellFrontMesh, false);
-        if (hits.length > 0) {
+        const hitPt = raycaster.ray.intersectSphere(orbBoundSphere, hitWorldPt);
+        if (hitPt) {
           hasExactOrbHit = true;
-          localHit.copy(hits[0].point);
-          shellFrontMesh.worldToLocal(localHit);
+          localHit.copy(hitPt).sub(sharedOrbCenter);
         }
       }
 
@@ -2099,22 +2124,23 @@ export default function Background3D({ activeSection, darkMode }: Background3DPr
       dropletInstanced.instanceMatrix.needsUpdate = true;
 
       // ======================================================================
-      // F. ELASTIC SPRING DENTING ON EXACT HOVER OVER OUTER GLASS SHELL
+      // F. BOUNDED ELASTIC SHELL DENTING & SMOOTH SEAMLESS NORMALS
       // ======================================================================
       if (deform) {
-        const { geometry, restPos, restNorm, disp, vel } = deform;
+        const { geometry, vertToNode, nodeCount, restPos, restNorm, disp, vel } = deform;
         const posAttr = geometry.attributes.position as THREE.BufferAttribute;
-        const dentRadius = ORB_RADIUS * 0.64;
-        const dentDepth = ORB_RADIUS * 0.27;
-        const springK = 125.0;
-        const springDamp = 10.6;
+        const dentRadius = ORB_RADIUS * 0.62;
+        // Max dent stays strictly outside LIQ_RADIUS (0.925 * R) so shell never clips liquid!
+        const dentDepth = ORB_RADIUS * 0.056;
+        const springK = 145.0;
+        const springDamp = 14.5;
         let anyActive = false;
 
-        for (let i = 0; i < posAttr.count; i++) {
-          const i3 = i * 3;
-          const rx = restPos[i3];
-          const ry = restPos[i3 + 1];
-          const rz = restPos[i3 + 2];
+        for (let n = 0; n < nodeCount; n++) {
+          const n3 = n * 3;
+          const rx = restPos[n3];
+          const ry = restPos[n3 + 1];
+          const rz = restPos[n3 + 2];
 
           let targetDisp = 0;
           if (hasExactOrbHit) {
@@ -2123,39 +2149,70 @@ export default function Background3D({ activeSection, darkMode }: Background3DPr
             const dz = rz - localHit.z;
             const distSq = dx * dx + dy * dy + dz * dz;
             if (distSq < dentRadius * dentRadius) {
-              const dist = Math.sqrt(distSq);
-              const t = 1 - dist / dentRadius;
-              targetDisp = -dentDepth * t * t * (3 - 2 * t);
+              const normDist = Math.sqrt(distSq) / dentRadius;
+              const centerProfile = 1 - normDist * normDist;
+              const smoothCore = centerProfile * centerProfile;
+              // Soft outer rim bulge balances the central cushion dent visually
+              const rimRing = Math.exp(-Math.pow((normDist - 0.78) / 0.22, 2)) * 0.26;
+              targetDisp = -dentDepth * smoothCore + dentDepth * rimRing;
             }
           }
 
-          const currentDisp = disp[i];
-          const currentVel = vel[i];
+          const currentDisp = disp[n];
+          const currentVel = vel[n];
 
-          if (Math.abs(targetDisp - currentDisp) > 0.0001 || Math.abs(currentVel) > 0.0001) {
+          if (Math.abs(targetDisp - currentDisp) > 0.00008 || Math.abs(currentVel) > 0.00008) {
             const force = (targetDisp - currentDisp) * springK - currentVel * springDamp;
             const nextVel = currentVel + force * dt;
-            const nextDisp = currentDisp + nextVel * dt;
-            vel[i] = nextVel;
-            disp[i] = nextDisp;
-            posAttr.setXYZ(
-              i,
-              rx + restNorm[i3] * nextDisp,
-              ry + restNorm[i3 + 1] * nextDisp,
-              rz + restNorm[i3 + 2] * nextDisp,
+            const nextDisp = THREE.MathUtils.clamp(
+              currentDisp + nextVel * dt,
+              -ORB_RADIUS * 0.062,
+              ORB_RADIUS * 0.032,
             );
+            vel[n] = nextVel;
+            disp[n] = nextDisp;
             anyActive = true;
           } else if (currentDisp !== 0) {
-            vel[i] = 0;
-            disp[i] = 0;
-            posAttr.setXYZ(i, rx, ry, rz);
+            vel[n] = 0;
+            disp[n] = 0;
             anyActive = true;
           }
         }
 
         if (anyActive) {
+          for (let v = 0; v < posAttr.count; v++) {
+            const n = vertToNode[v];
+            const n3 = n * 3;
+            const d = disp[n];
+            posAttr.setXYZ(
+              v,
+              restPos[n3] + restNorm[n3] * d,
+              restPos[n3 + 1] + restNorm[n3 + 1] * d,
+              restPos[n3 + 2] + restNorm[n3 + 2] * d,
+            );
+          }
           posAttr.needsUpdate = true;
           geometry.computeVertexNormals();
+
+          // Average normals across welded seam vertices so UV seams stay completely invisible
+          const normAttr = geometry.attributes.normal as THREE.BufferAttribute;
+          const { normSum } = deform;
+          normSum.fill(0);
+          for (let v = 0; v < normAttr.count; v++) {
+            const n3 = vertToNode[v] * 3;
+            normSum[n3] += normAttr.getX(v);
+            normSum[n3 + 1] += normAttr.getY(v);
+            normSum[n3 + 2] += normAttr.getZ(v);
+          }
+          for (let v = 0; v < normAttr.count; v++) {
+            const n3 = vertToNode[v] * 3;
+            const nx = normSum[n3];
+            const ny = normSum[n3 + 1];
+            const nz = normSum[n3 + 2];
+            const nLen = Math.hypot(nx, ny, nz) || 1;
+            normAttr.setXYZ(v, nx / nLen, ny / nLen, nz / nLen);
+          }
+          normAttr.needsUpdate = true;
         }
       }
 

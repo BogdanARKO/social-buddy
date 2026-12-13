@@ -9,7 +9,7 @@ interface AboutProps {
 }
 
 function TeamPortrait() {
-  const { lang, t, isRtl } = useI18n();
+  const { lang, t } = useI18n();
   const loc = CORE_LOCALES[lang].about;
   const [revealed, setRevealed] = useState(true);
   const [imgError, setImgError] = useState(false);
@@ -85,42 +85,6 @@ function TeamPortrait() {
             </span>
           )}
         </button>
-
-        {/* Dedicated Two-Column Caption Strip BELOW the photo (dir="ltr" matches physical left/right of photo) */}
-        <div
-          dir="ltr"
-          className="grid grid-cols-2 divide-x border-t border-b"
-          style={{
-            backgroundColor: '#151b27',
-            borderColor: 'rgba(237, 241, 247, 0.12)',
-          }}
-        >
-          <div
-            dir={isRtl ? 'rtl' : 'ltr'}
-            className="p-3 sm:p-3.5 space-y-0.5"
-            style={{ borderColor: 'rgba(237, 241, 247, 0.12)' }}
-          >
-            <div className="text-[10px] font-semibold uppercase tracking-wider" style={{ color: '#8fa3bf' }}>
-              {loc.photoLeftBadge}
-            </div>
-            <div className="text-xs sm:text-[13px] font-semibold leading-snug" style={{ color: '#f1f5f9' }}>
-              {loc.photoLeftTitle}
-            </div>
-          </div>
-
-          <div
-            dir={isRtl ? 'rtl' : 'ltr'}
-            className="p-3 sm:p-3.5 space-y-0.5"
-            style={{ borderColor: 'rgba(237, 241, 247, 0.12)' }}
-          >
-            <div className="text-[10px] font-semibold uppercase tracking-wider" style={{ color: '#38bdf8' }}>
-              {loc.photoRightBadge}
-            </div>
-            <div className="text-xs sm:text-[13px] font-semibold leading-snug" style={{ color: '#fafbfd' }}>
-              {loc.photoRightTitle}
-            </div>
-          </div>
-        </div>
       </div>
 
       {/* Quote & Tech Stack Footer balancing left column */}
@@ -137,7 +101,7 @@ function TeamPortrait() {
         </blockquote>
 
         <div className="flex flex-wrap items-center gap-1.5">
-          {['React 19', 'TypeScript', 'Tailwind CSS', 'Three.js WebGL', 'Recharts', 'Groq KI'].map((tech) => (
+          {['React 19', 'TypeScript', 'Three.js', 'Groq KI', 'Antigravity', 'ChatGPT'].map((tech) => (
             <span key={tech} className="tag">
               {tech}
             </span>
